@@ -123,9 +123,11 @@ function pickCurrent(rounds: Round[], now: Date): { round: Round; phase: Phase }
 /**
  * Hides whose things Glinda is in. While a game is running, the newest hide's holder is replaced
  * with UNKNOWN. It's revealed once that person hides her (the next entry), she's tagged or set by
- * the GM, or the game ends.
+ * the GM, or the game ends. Hide spots and notes are always removed for players.
  */
-export function maskEvents(events: GlindaEvent[], rounds: Round[], now: Date): GlindaEvent[] {
+export function maskEvents(rawEvents: GlindaEvent[], rounds: Round[], now: Date): GlindaEvent[] {
+  // Where she was hidden (spot + note) is for the GM only.
+  const events = rawEvents.map((e) => (e.type === "hide" ? { ...e, location: null, note: null } : e));
   const n = now.getTime();
   const latest = [...events].reverse().find((e) => changesHolder(e) && t(e.occurredAt) <= n);
   if (!latest || latest.type !== "hide") return events;
