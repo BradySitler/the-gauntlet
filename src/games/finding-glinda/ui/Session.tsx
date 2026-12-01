@@ -23,6 +23,7 @@ export const useSession = () => useContext(SessionCtx);
 export function SessionGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const router = useRouter();
+  const [loginKey, setLoginKey] = useState(0);
   const reload = useCallback(
     () => api<Session>("/api/player/session").then(setSession, () => setSession({ account: null, game: null })),
     [],
@@ -34,7 +35,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   if (!session) return <Shell><p className="font-type mt-16 text-center text-muted">Pulling your file…</p></Shell>;
   // Logging in, creating or joining always lands on Home.
   const home = () => (router.push("/"), reload());
-  if (!session.account) return <Shell><Login onDone={home} /></Shell>;
+  // "Sign in" resets the form to log-in mode (it may be on "create account").
+  if (!session.account) return <Shell onSignIn={() => setLoginKey((k) => k + 1)}><Login key={loginKey} onDone={home} /></Shell>;
   if (!session.game) return <Shell email={session.account.email} onSignOut={reload}><NewGame onDone={home} /></Shell>;
   return <SessionCtx.Provider value={{ session, reload }}>{children}</SessionCtx.Provider>;
 }
@@ -45,7 +47,7 @@ export async function signOut() {
 
 /* ---------------- frame for the screens before the game ---------------- */
 
-function Shell({ children, email, onSignOut }: { children: ReactNode; email?: string; onSignOut?: () => void }) {
+function Shell({ children, email, onSignOut, onSignIn }: { children: ReactNode; email?: string; onSignOut?: () => void; onSignIn?: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-line">
@@ -64,6 +66,11 @@ function Shell({ children, email, onSignOut }: { children: ReactNode; email?: st
               }}
             >
               Sign out
+            </button>
+          )}
+          {onSignIn && (
+            <button className="btn ml-auto !px-3 !py-1.5 text-xs" onClick={onSignIn}>
+              Sign in
             </button>
           )}
         </div>

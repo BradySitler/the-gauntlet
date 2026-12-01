@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useRef, useState, type ReactNode } from "react";
-import { useSession } from "./Session";
+import { signOut, useSession } from "./Session";
 import LeaveGame from "./LeaveGame";
 import { gsap, useGSAP, FULL } from "./gsap";
 import { useGame } from "./GameProvider";
@@ -22,31 +22,40 @@ function activeTab(path: string) {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { state } = useGame();
-  const { session } = useSession();
+  const { session, reload } = useSession();
   const gm = session.game?.role === "gm";
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
             <span className="font-type grid h-7 w-7 place-items-center rounded-sm border border-pink-soft/50 bg-pink text-base text-paper">G</span>
             <span className="leading-none">
-              <span className="font-type block text-base tracking-[0.18em]">FINDING GLINDA</span>
-              <span className="kicker block !text-[9px] !tracking-[0.3em]">Case file · Classified</span>
+              <span className="font-type block text-sm whitespace-nowrap tracking-[0.1em] sm:text-base sm:tracking-[0.18em]">FINDING GLINDA</span>
+              <span className="kicker block !text-[9px] whitespace-nowrap !tracking-[0.2em] sm:!tracking-[0.3em]">Case file · Classified</span>
             </span>
           </Link>
           {state?.inOvertime && (
             <span className="stamp !px-1.5 !py-0 text-[10px]">OVERTIME</span>
           )}
           {gm ? (
-            <Link href="/gm" className="ml-auto rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
+            <Link href="/gm" className="ml-auto shrink-0 rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 whitespace-nowrap text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
               GM page
             </Link>
           ) : (
-          <Link href="/report" className="ml-auto rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
+          <Link href="/report" className="ml-auto shrink-0 rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 whitespace-nowrap text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
             File a report
           </Link>
           )}
+          <button
+            className="shrink-0 text-xs whitespace-nowrap text-muted underline hover:text-text"
+            onClick={async () => {
+              await signOut();
+              await reload();
+            }}
+          >
+            Sign out
+          </button>
         </div>
         <Suspense fallback={<TabBar current={null} />}>
           <RoutedTabBar />
