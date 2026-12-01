@@ -426,7 +426,7 @@ function NoteForm({ onDone }: { onDone: (m: string) => void }) {
 
 /* ---------------- entries ---------------- */
 
-const TYPE_LABEL: Record<GlindaEvent["type"], string> = { hide: "Find", tag: "Tag", set: "Holder set", note: "Note" };
+const TYPE_LABEL: Record<GlindaEvent["type"], string> = { hide: "Find", tag: "Tag", set: "Holder set", note: "Note", parade: "Parade" };
 
 function Entries({ entries, onChange }: { entries: GlindaEvent[]; onChange: () => void }) {
   if (entries.length === 0) return <p className="text-muted">Nothing logged yet.</p>;

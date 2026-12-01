@@ -6,6 +6,8 @@ import { GlindaMark, names } from "../bits";
 import Shuffle from "@/components/react-bits/Shuffle";
 import { fmtDateTime, fmtDuration } from "@/lib/time";
 import type { GameState } from "../../derive";
+import { api } from "../Session";
+import { shrinkPhoto } from "../shrink";
 
 export default function Home() {
   const { state, now, error } = useGame();
@@ -179,7 +181,10 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
 
 function Exhibit({ state }: { state: GameState | null }) {
   const ref = useRef<HTMLElement>(null);
-  const photo = state?.lastPhoto ?? null;
+  const grace = state?.phase === "grace";
+  // During the grace period the exhibit is the parade photo (or a drop box for one).
+  const photo = grace ? state.paradePhoto : (state?.lastPhoto ?? null);
+  const loser = grace ? names(state.current.finalHolders) : "";
 
   // A new photo "develops": it fades up from dark like a Polaroid.
   useGSAP(
@@ -215,6 +220,8 @@ function Exhibit({ state }: { state: GameState | null }) {
                 style={{ filter: "sepia(0.15)" }}
               />
             </a>
+          ) : grace ? (
+            <ParadeDrop label={`Snap ${loser} parading her around`} big />
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_55%,rgba(122,52,100,.45),transparent_65%)]">
               <div data-float>
@@ -222,13 +229,16 @@ function Exhibit({ state }: { state: GameState | null }) {
               </div>
             </div>
           )}
-          <span className="font-type absolute top-2 left-2 bg-paper/90 px-2 py-0.5 text-xs tracking-widest text-ink">EXHIBIT A</span>
+          <span className="font-type pointer-events-none absolute top-2 left-2 bg-paper/90 px-2 py-0.5 text-xs tracking-widest text-ink">EXHIBIT A</span>
+          {grace && photo && <ParadeDrop label="Add a photo" />}
         </div>
         <figcaption className="mt-2 min-w-0 px-1">
           {photo ? (
             <>
               <div className="font-type truncate text-lg leading-tight sm:text-xl">
-                {photo.type === "tag"
+                {photo.type === "parade"
+                  ? `${loser} on parade`
+                  : photo.type === "tag"
                   ? `Tagged: ${names(photo.holders)}`
                   : photo.type === "hide" && photo.actor
                     ? `Where ${photo.actor} found her`
@@ -236,17 +246,65 @@ function Exhibit({ state }: { state: GameState | null }) {
               </div>
               <div className="flex justify-between gap-2 text-xs text-ink/70">
                 <span className="truncate">
-                  {photo.type === "tag" && photo.actor ? `by ${photo.actor}` : ""}
+                  {(photo.type === "tag" || photo.type === "parade") && photo.actor ? `by ${photo.actor}` : ""}
                 </span>
                 <span className="shrink-0">{fmtDateTime(photo.occurredAt)}</span>
               </div>
             </>
           ) : (
-            <div className="font-type text-base">No photographs on file. She is already in someone&apos;s bag.</div>
+            <div className="font-type text-base">
+              {grace ? `Grace period: anyone can post a photo of ${loser} carrying her.` : "No photographs on file. She is already in someone's bag."}
+            </div>
           )}
         </figcaption>
       </figure>
     </section>
+  );
+}
+
+/** Photo drop box for the grace-period parade. */
+function ParadeDrop({ label, big }: { label: string; big?: boolean }) {
+  const { refresh } = useGame();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <label
+      className={
+        big
+          ? "absolute inset-0 grid cursor-pointer place-items-center border-2 border-dashed border-pink-soft/50 bg-[radial-gradient(circle_at_50%_55%,rgba(122,52,100,.35),transparent_70%)] p-4 text-center"
+          : "btn absolute right-2 bottom-2 cursor-pointer !px-3 !py-1.5 text-xs"
+      }
+    >
+      <span>
+        {big && <span className="font-type block text-4xl text-pink-soft">+</span>}
+        <span className={big ? "font-type block text-lg text-paper" : ""}>{busy ? "Uploading…" : label}</span>
+        {big && <span className="mt-1 block text-xs text-muted">Tap to take or choose a photo</span>}
+        {err && <span className="mt-1 block text-xs text-danger">{err}</span>}
+      </span>
+      <input
+        type="file"
+        accept="image/*"
+        className="hidden"
+        disabled={busy}
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          setBusy(true);
+          setErr(null);
+          try {
+            const fd = new FormData();
+            fd.append("photo", await shrinkPhoto(f));
+            await api("/api/parade", { method: "POST", body: fd });
+            await refresh();
+          } catch (x) {
+            setErr(x instanceof Error ? x.message : "Upload failed");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    </label>
   );
 }
 

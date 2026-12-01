@@ -49,8 +49,10 @@ export type GameState = {
   lastSeenWith: string | null;
   /** The entry that gave her to the current holder (who hid her, where). */
   lastChange: GlindaEvent | null;
-  /** The most recent entry with a photo. */
+  /** The most recent entry with a photo (parade photos excluded). */
   lastPhoto: GlindaEvent | null;
+  /** During the grace period: the newest parade photo of the final holder. */
+  paradePhoto: GlindaEvent | null;
   /** The countdown in the third timer: daily photo deadline, or the grace period after a game ends. */
   deadline: { label: "Photo due" | "Grace Period"; dueAt: string } | null;
   current: RoundSummary;
@@ -100,10 +102,17 @@ export function effectiveRounds(stored: Round[], events: GlindaEvent[], now: Dat
   const rounds = [...stored];
   const months = new Set(events.map((e) => monthKey(new Date(e.occurredAt))));
   months.add(monthKey(now));
-  for (const key of months) {
+  for (const key of [...months].sort()) {
     const d = defaultRound(key);
-    const overlaps = stored.some((r) => t(r.startsAt) <= t(d.endsAt) && t(r.endsAt) >= t(d.startsAt));
-    if (!overlaps) rounds.push(d);
+    // The month's game picks up after the previous game's grace period, so grace always shows and a new round always follows.
+    let start = t(d.startsAt);
+    let blocked = false;
+    for (const r of [...rounds].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+      if (t(r.startsAt) > t(d.endsAt) || t(r.graceEndsAt) < start) continue;
+      if (t(r.startsAt) <= start) start = Math.max(start, t(r.graceEndsAt) + 1000);
+      else blocked = true; // a GM game starts later this month; leave the gap alone
+    }
+    if (!blocked && start < t(d.overtimeAt)) rounds.push({ ...d, startsAt: new Date(start).toISOString() });
   }
   return rounds.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
@@ -242,7 +251,8 @@ export function deriveState(rawEvents: GlindaEvent[], players: Player[], storedR
     secret,
     lastSeenWith: secret ? (lastChange?.actor ?? null) : (holders[0] ?? null),
     lastChange,
-    lastPhoto: [...events].reverse().find((e) => e.photoUrl && t(e.occurredAt) <= now.getTime()) ?? null,
+    lastPhoto: [...events].reverse().find((e) => e.photoUrl && e.type !== "parade" && t(e.occurredAt) <= now.getTime()) ?? null,
+    paradePhoto: phase === "grace" ? ([...events].reverse().find((e) => e.type === "parade" && t(e.occurredAt) > t(round.endsAt)) ?? null) : null,
     deadline,
     current,
     archive,

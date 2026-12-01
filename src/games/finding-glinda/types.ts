@@ -2,7 +2,8 @@ export type EventType =
   | "hide" // Glinda was found in someone's things; they become the holder
   | "tag" // Overtime tag; ownership passes to the tagged player
   | "set" // GM sets the holder directly (start of a month, corrections)
-  | "note"; // GM note for the log (forgot to carry her, rulings, etc.)
+  | "note" // GM note for the log (forgot to carry her, rulings, etc.)
+  | "parade"; // Grace-period photo of the final holder parading her around
 
 export type GlindaEvent = {
   id: string;
