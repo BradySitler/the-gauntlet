@@ -42,7 +42,7 @@ export default function Home() {
   return (
     <main
       ref={root}
-      className="mx-auto grid h-[calc(100dvh-86px)] min-h-[550px] w-full max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto] gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-5 md:min-h-[540px] md:grid-cols-[1fr_1.1fr] md:grid-rows-[auto_1fr] md:gap-6"
+      className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-4 pb-8 sm:gap-4 sm:px-6 sm:py-5 md:h-[calc(100dvh-86px)] md:pb-5 md:min-h-[540px] md:grid-cols-[1fr_1.1fr] md:grid-rows-[auto_1fr] md:gap-6"
     >
       <SubjectFile state={state} now={now} offline={!!error} />
       <Exhibit state={state} />
@@ -215,15 +215,15 @@ function Exhibit({ state }: { state: GameState | null }) {
       <figure data-exhibit className="paper relative flex h-full w-full max-w-[540px] rotate-[-1.5deg] flex-col p-3 pb-2 sm:p-4 sm:pb-3">
         <span className="tape -top-3 left-6 rotate-[-6deg]" aria-hidden />
         <span className="tape -top-3 right-6 rotate-[5deg]" aria-hidden />
-        <div className="relative min-h-0 flex-1 overflow-hidden bg-[#1a1016]">
+        <div className="relative min-h-[240px] flex-1 overflow-hidden bg-[#1a1016] md:min-h-0">
           {photo?.photoUrl ? (
-            <a href={photo.photoUrl} target="_blank" rel="noreferrer" aria-label="Open the full photo">
+            <a href={photo.photoUrl} target="_blank" rel="noreferrer" aria-label="Open the full photo" className="block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 data-photo
                 src={photo.photoUrl}
                 alt={photo.actor ? `Where ${photo.actor} found Glinda` : "Last photo of Glinda"}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="block max-h-[75svh] w-full object-contain md:absolute md:inset-0 md:h-full md:max-h-none md:object-cover"
                 style={{ filter: "sepia(0.15)" }}
               />
             </a>
