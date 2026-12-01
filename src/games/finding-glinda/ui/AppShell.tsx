@@ -41,11 +41,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <span className="stamp !px-1.5 !py-0 text-[10px]">OVERTIME</span>
           )}
           {gm ? (
-            <Link href="/gm" className="ml-auto shrink-0 rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 whitespace-nowrap text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
+            <Link href="/gm" className="ml-auto shrink-0 rounded-sm border border-pink-soft/50 bg-pink/40 px-1.5 py-1 whitespace-nowrap text-[10px] font-bold tracking-[0.06em] sm:px-2 sm:tracking-[0.14em] text-paper uppercase hover:bg-pink">
               GM page
             </Link>
           ) : (
-          <Link href="/report" className="ml-auto shrink-0 rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 whitespace-nowrap text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
+          <Link href="/report" className="ml-auto shrink-0 rounded-sm border border-pink-soft/50 bg-pink/40 px-1.5 py-1 whitespace-nowrap text-[10px] font-bold tracking-[0.06em] sm:px-2 sm:tracking-[0.14em] text-paper uppercase hover:bg-pink">
             File a report
           </Link>
           )}
@@ -135,21 +135,42 @@ function TabBar({ current }: { current: string | null }) {
 
 function RoutedContent({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const wrapRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
-  // Each tab's content eases in when you switch to it.
+  const prev = useRef<number | null>(null);
+  // Switching tabs swipes through the files: the old file slides off one way, the new one slides in from the other.
   useGSAP(
     () => {
+      const t = activeTab(path);
+      const idx = t ? TABS.findIndex((x) => x.href === t) : TABS.length;
+      const from = prev.current;
+      prev.current = idx;
+      if (from === null || from === idx) return; // first load: the opening scene handles it
+      const dir = idx > from ? 1 : -1;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap.fromTo(mainRef.current, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.5, clearProps: "transform" });
+        gsap
+          .timeline({ defaults: { ease: "power3.out" } })
+          .fromTo("[data-outgoing]", { autoAlpha: 1, xPercent: 0, rotation: 0 }, { autoAlpha: 0, xPercent: -dir * 105, rotation: -dir * 7, duration: 0.45, ease: "power2.in" }, 0)
+          .fromTo(mainRef.current, { xPercent: dir * 70, rotation: dir * 5, autoAlpha: 0.4 }, { xPercent: 0, rotation: 0, autoAlpha: 1, duration: 0.6, clearProps: "transform,opacity,visibility" }, 0.12);
       });
       return () => mm.revert();
     },
-    { dependencies: [path], revertOnUpdate: true },
+    { dependencies: [path], scope: wrapRef },
   );
   return (
-    <div ref={mainRef} className="flex flex-1 flex-col">
-      {children}
+    <div ref={wrapRef} className="relative flex flex-1 flex-col [overflow-x:clip]">
+      <div ref={mainRef} className="flex flex-1 flex-col" style={{ transformOrigin: "50% 100%" }}>
+        {children}
+      </div>
+      {/* Stand-in for the file being swiped away */}
+      <div
+        data-outgoing
+        aria-hidden
+        className="pointer-events-none invisible absolute inset-x-3 top-4 bottom-0 origin-bottom rounded-[2px_8px_0_0] border border-pink-soft/40 bg-gradient-to-b from-[#4a2440] to-[#21121c] shadow-[0_30px_60px_-10px_rgba(0,0,0,.9)] sm:inset-x-6"
+      >
+        <span className="absolute -top-3 left-4 rounded-t-sm border border-b-0 border-pink-soft/40 bg-[#4a2440] px-3 py-0.5 font-mono text-[9px] tracking-widest text-pink-soft">CASE FILE</span>
+      </div>
     </div>
   );
 }
