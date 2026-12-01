@@ -15,7 +15,7 @@ export const RULES: RuleSection[] = [
     blurb: "Glinda only visits the people who are in the game.",
     items: [
       { text: "You can ONLY hide her inside of players' things, NOT in people's things who aren't playing." },
-      { text: "The current players are listed on the roster below." },
+      { text: "The current players are listed on the Players tab." },
     ],
   },
   {

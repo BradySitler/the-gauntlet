@@ -2,13 +2,8 @@
 // Temporary versions of the other tabs, reusing the earlier design until each one is redesigned.
 import Link from "next/link";
 import { useGame } from "../GameProvider";
-import { RulesSection } from "../Rules";
 import { Sightings, Custody, Notes } from "../MonthParts";
 import { Avatar, Section, names } from "../bits";
-
-export function RulesTab() {
-  return <RulesSection />;
-}
 
 export function SightingsTab() {
   const { state, now } = useGame();

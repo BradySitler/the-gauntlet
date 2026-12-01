@@ -1,5 +1,5 @@
-import { RulesTab } from "@/games/finding-glinda/ui/tabs/Interim";
+import Rules from "@/games/finding-glinda/ui/tabs/Rules";
 
 export default function Page() {
-  return <RulesTab />;
+  return <Rules />;
 }
