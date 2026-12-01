@@ -8,6 +8,7 @@ import { fmtDateTime, fmtDuration } from "@/lib/time";
 import type { GameState } from "../../derive";
 import { api } from "../Session";
 import { shrinkPhoto } from "../shrink";
+import { introDone } from "../Intro";
 
 export default function Home() {
   const { state, now, error } = useGame();
@@ -20,12 +21,18 @@ export default function Home() {
       if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap
-          .timeline()
-          .from("[data-file]", { x: -40, autoAlpha: 0, rotation: -1.5, duration: 0.7, ease: "power3.out" })
-          .from("[data-exhibit]", { y: -60, autoAlpha: 0, rotation: -9, duration: 0.9, ease: "back.out(1.3)" }, "-=0.45")
-          .from("[data-card]", { y: 24, autoAlpha: 0, rotation: () => gsap.utils.random(-3, 3), stagger: 0.08, duration: 0.5 }, "-=0.6");
+        // The photo slams down first, then each file slides in from the left, top to bottom.
+        const tl = gsap
+          .timeline({ paused: !introDone() })
+          .from("[data-exhibit]", { scale: 1.7, y: -40, rotation: -12, autoAlpha: 0, duration: 0.42, ease: "power4.in" })
+          .to(root.current, { x: 5, duration: 0.05, yoyo: true, repeat: 3, ease: "none" })
+          .from("[data-file], [data-card]", { x: () => -window.innerWidth, rotation: -4, duration: 0.6, stagger: 0.14, ease: "power3.out" }, "+=0.05")
+          .set(root.current, { clearProps: "transform" });
+        // Wait for the opening scene to finish before playing.
+        const play = () => tl.play();
+        window.addEventListener("glinda-intro-done", play);
         gsap.to("[data-float]", { y: -8, rotation: 2, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        return () => window.removeEventListener("glinda-intro-done", play);
       });
       return () => mm.revert();
     },

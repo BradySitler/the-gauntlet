@@ -3,6 +3,15 @@ import { useRef, useState } from "react";
 import { gsap, useGSAP } from "./gsap";
 
 const KEY = "glinda-intro-seen";
+
+/** True once the opening scene has finished (or won't play) this visit. */
+export function introDone() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!sessionStorage.getItem(KEY);
+  } catch {
+    return true;
+  }
+}
 const FILES = [
   { x: -46, y: 14, r: -14, label: "CASE 0419" },
   { x: 38, y: 22, r: 11, label: "CASE 0377" },
@@ -31,6 +40,7 @@ export default function Intro() {
       sessionStorage.setItem(KEY, "1");
     } catch {}
     setShow(false);
+    window.dispatchEvent(new Event("glinda-intro-done"));
   };
 
   useGSAP(
