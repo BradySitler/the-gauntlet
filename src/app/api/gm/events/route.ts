@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   if (!(await isGM())) return unauthorized();
   const p = parse(await req.json());
   if (typeof p === "string") return Response.json({ error: p }, { status: 400 });
+  try {
   const e = await getStore().addEvent({
     type: p.type!,
     holders: p.type === "note" ? [] : p.holders ?? [],
@@ -47,6 +48,10 @@ export async function POST(req: Request) {
     occurredAt: p.occurredAt!,
   });
   return Response.json(e);
+  } catch (err) {
+    console.error("Saving entry failed", err);
+    return Response.json({ error: `Saving failed: ${err instanceof Error ? err.message : String(err)}` }, { status: 500 });
+  }
 }
 
 export async function PATCH(req: Request) {
