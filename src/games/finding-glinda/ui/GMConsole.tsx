@@ -628,7 +628,7 @@ function RequestCard({ r, onDone }: { r: HideRequest; onDone: (m: string) => voi
       <div className="flex gap-3">
         <a href={r.photoUrl} target="_blank" rel="noreferrer" className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={r.photoUrl} alt="Where she was hidden" className="h-24 w-24 rounded-md object-cover" />
+          <img src={r.photoUrl} alt="Where they found her" className="h-24 w-24 rounded-md object-cover" />
         </a>
         <div className="min-w-0 flex-1 text-sm">
           <div className="kicker">{STATUS_LABEL[r.status]} · filed {fmtDateTime(r.createdAt)}</div>

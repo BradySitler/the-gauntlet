@@ -5,7 +5,7 @@ import { useGame } from "../GameProvider";
 import { GlindaMark, names } from "../bits";
 import Shuffle from "@/components/react-bits/Shuffle";
 import { fmtDateTime, fmtDuration } from "@/lib/time";
-import { UNKNOWN, type GameState } from "../../derive";
+import type { GameState } from "../../derive";
 
 export default function Home() {
   const { state, now, error } = useGame();
@@ -210,7 +210,7 @@ function Exhibit({ state }: { state: GameState | null }) {
               <img
                 data-photo
                 src={photo.photoUrl}
-                alt={`Glinda found in ${names(photo.holders)}'s things`}
+                alt={photo.actor ? `Where ${photo.actor} found Glinda` : "Last photo of Glinda"}
                 className="absolute inset-0 h-full w-full object-cover"
                 style={{ filter: "sepia(0.15)" }}
               />
@@ -228,15 +228,15 @@ function Exhibit({ state }: { state: GameState | null }) {
           {photo ? (
             <>
               <div className="font-type truncate text-lg leading-tight sm:text-xl">
-                {photo.holders.includes(UNKNOWN)
-                  ? "Last seen here"
-                  : photo.type === "tag"
-                    ? `Tagged: ${names(photo.holders)}`
-                    : `Found in ${names(photo.holders)}'s things`}
+                {photo.type === "tag"
+                  ? `Tagged: ${names(photo.holders)}`
+                  : photo.type === "hide" && photo.actor
+                    ? `Where ${photo.actor} found her`
+                    : "Last seen here"}
               </div>
               <div className="flex justify-between gap-2 text-xs text-ink/70">
                 <span className="truncate">
-                  {[photo.location && photo.type !== "tag" ? photo.location : null, photo.actor ? `by ${photo.actor}` : null].filter(Boolean).join(" · ")}
+                  {photo.type === "tag" && photo.actor ? `by ${photo.actor}` : ""}
                 </span>
                 <span className="shrink-0">{fmtDateTime(photo.occurredAt)}</span>
               </div>

@@ -81,7 +81,7 @@ function ReportForm({ me }: { me: string }) {
           className="folder space-y-5 p-5"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!file) return setErr("Add the photo of where she is");
+            if (!file) return setErr("Add the picture of where you found her");
             setBusy(true);
             setErr(null);
             try {
@@ -108,9 +108,26 @@ function ReportForm({ me }: { me: string }) {
         >
           {blocked && <p className="rounded border border-gold/40 bg-gold/10 p-3 text-sm text-gold">{blocked}</p>}
           <div>
-            <div className="kicker">Whose things is she in?</div>
-            <p className="mb-2 text-xs text-muted">Pick two if it&apos;s a shared or common spot.</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="font-type mb-1 block text-base">Picture of where you found her</div>
+            <label className="paper flex cursor-pointer items-center gap-3 p-3">
+              {preview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview} alt="" className="h-20 w-20 object-cover" />
+              ) : (
+                <span className="font-type grid h-20 w-20 place-items-center border border-dashed border-ink/40 text-xs">PHOTO</span>
+              )}
+              <span className="text-sm">{file ? file.name : "Take or choose a photo"}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+          </div>
+          <div>
+            <label className="font-type block text-base" htmlFor="when">When did you hide her?</label>
+            <input id="when" type="datetime-local" className="field mt-1" value={when} onChange={(e) => setWhen(e.target.value)} required />
+          </div>
+          <div>
+            <label className="font-type block text-base" htmlFor="loc">Where Exactly?</label>
+            <p className="mb-2 text-xs text-muted">Tap whose things she&apos;s in (two for a shared spot), then describe the spot. Only the GM sees this.</p>
+            <div className="mb-2 flex flex-wrap gap-2">
               {players.map((p) => {
                 const on = holders.includes(p);
                 return (
@@ -126,30 +143,10 @@ function ReportForm({ me }: { me: string }) {
                 );
               })}
             </div>
+            <input id="loc" className="field" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Backpack, front pocket" maxLength={120} />
           </div>
           <div>
-            <label className="kicker" htmlFor="when">When did you hide her?</label>
-            <input id="when" type="datetime-local" className="field mt-1" value={when} onChange={(e) => setWhen(e.target.value)} required />
-          </div>
-          <div>
-            <div className="kicker mb-1">Photo of where she is</div>
-            <label className="paper flex cursor-pointer items-center gap-3 p-3">
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="" className="h-20 w-20 object-cover" />
-              ) : (
-                <span className="font-type grid h-20 w-20 place-items-center border border-dashed border-ink/40 text-xs">PHOTO</span>
-              )}
-              <span className="text-sm">{file ? file.name : "Take or choose a photo"}</span>
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
-          </div>
-          <div>
-            <label className="kicker" htmlFor="loc">Where exactly? (only the GM sees this until she&apos;s found)</label>
-            <input id="loc" className="field mt-1" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Backpack, front pocket" maxLength={120} />
-          </div>
-          <div>
-            <label className="kicker" htmlFor="note">Note for the GM (optional)</label>
+            <label className="font-type block text-base" htmlFor="note">Notes for the GM? (Optional)</label>
             <input id="note" className="field mt-1" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
           </div>
           {err && <p className="text-sm text-danger">{err}</p>}

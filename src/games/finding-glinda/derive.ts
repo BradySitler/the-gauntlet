@@ -9,6 +9,8 @@ export type CustodySpan = {
   from: string;
   to: string | null; // null = still has her
   ms: number;
+  /** Photo from the hide that ended this span: where this holder found her. */
+  photoUrl: string | null;
 };
 
 export type RoundSummary = {
@@ -154,12 +156,12 @@ export function summarizeRound(events: GlindaEvent[], round: Round, now: Date, i
   for (const e of inRound) {
     if (!changesHolder(e) || new Date(e.occurredAt) > end) continue;
     const x = new Date(e.occurredAt);
-    if (cur) custody.push({ holders: cur.holders, from: cur.from.toISOString(), to: e.occurredAt, ms: x.getTime() - cur.from.getTime() });
+    if (cur) custody.push({ holders: cur.holders, from: cur.from.toISOString(), to: e.occurredAt, ms: x.getTime() - cur.from.getTime(), photoUrl: e.type === "hide" ? e.photoUrl : null });
     cur = { holders: e.holders, from: x };
   }
   if (cur && cur.from <= stop) {
     const live = now < end && now >= start;
-    custody.push({ holders: cur.holders, from: cur.from.toISOString(), to: live ? null : end.toISOString(), ms: stop.getTime() - cur.from.getTime() });
+    custody.push({ holders: cur.holders, from: cur.from.toISOString(), to: live ? null : end.toISOString(), ms: stop.getTime() - cur.from.getTime(), photoUrl: null });
   }
   const chain = custody.filter((c) => c.ms > 0 || c.to === null);
 

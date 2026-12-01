@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (isNaN(hiddenAt.getTime())) return Response.json({ error: "Enter when you hid her" }, { status: 400 });
   if (hiddenAt.getTime() > Date.now() + 5 * 60_000) return Response.json({ error: "That time is in the future" }, { status: 400 });
   const file = form.get("photo");
-  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Add the photo of where she is" }, { status: 400 });
+  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Add the picture of where you found her" }, { status: 400 });
   if (file.size > 4 * 1024 * 1024) return Response.json({ error: "Photo is over 4 MB" }, { status: 413 });
 
   const txt = (k: string) => {

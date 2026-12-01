@@ -48,9 +48,17 @@ export function Custody({ summary, now }: { summary: MonthSummary; now: number }
           return (
             <li key={i} className={`panel flex items-center gap-3 p-3 ${live ? "glow" : ""}`}>
               <span className="num w-6 text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-              <Avatar name={c.holders[0]} size={34} hot={live} />
+              {c.photoUrl ? (
+                <a href={c.photoUrl} target="_blank" rel="noreferrer" className="shrink-0" aria-label={`Where ${names(c.holders)} found her`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.photoUrl} alt="" className="h-11 w-11 rounded-sm object-cover" loading="lazy" />
+                </a>
+              ) : (
+                <Avatar name={c.holders[0]} size={34} hot={live} />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">{names(c.holders)}</div>
+                {c.photoUrl && <div className="text-[11px] text-muted">Photo: where {names(c.holders)} found her</div>}
                 <div className="num text-[11px] text-muted">
                   {fmtDateTime(c.from).toUpperCase()} → {live ? "NOW" : fmtDateTime(c.to!).toUpperCase()}
                 </div>
