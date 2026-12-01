@@ -209,9 +209,11 @@ function RoutedContent({ children }: { children: ReactNode }) {
           .set("[data-page]", { autoAlpha: 0 })
           .fromTo(wrapRef.current, { xPercent: dir * 115, rotation: dir * 3 }, { xPercent: 0, rotation: 0, duration: 0.5, ease: "power3.out" })
           .to("[data-cover]", { rotationY: -178, duration: 0.42, ease: "power2.inOut" }, "+=0.05")
+          // The tab's own animations start as the cover swings clear, with no pause.
+          .to("[data-page]", { autoAlpha: 1, duration: 0.15, ease: "none" }, "-=0.15")
+          .call(openStage, undefined, "<")
           .set("[data-cover]", { autoAlpha: 0 })
-          .set(wrapRef.current, { clearProps: "transform" })
-          .to("[data-page]", { autoAlpha: 1, duration: 0.25, ease: "none" });
+          .set(wrapRef.current, { clearProps: "transform" });
       });
       mm.add("(prefers-reduced-motion: reduce)", () => {
         busy.current = false;

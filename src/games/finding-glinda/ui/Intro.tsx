@@ -35,12 +35,16 @@ export default function Intro() {
   const ref = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
 
-  const done = () => {
+  // Hand off to the Home tab as soon as the scene starts fading, not after.
+  const handOff = () => {
     try {
       sessionStorage.setItem(KEY, "1");
     } catch {}
-    setShow(false);
     window.dispatchEvent(new Event("glinda-intro-done"));
+  };
+  const done = () => {
+    handOff();
+    setShow(false);
   };
 
   useGSAP(
@@ -70,7 +74,8 @@ export default function Intro() {
         .to("[data-file], [data-desk], [data-lamp]", { opacity: 0, duration: 0.5, ease: "none" }, "-=0.2")
         // Lean in: the open file fills the screen, then gives way to the real Home tab.
         .to("[data-top]", { y: () => -window.innerHeight * 0.36, scale: () => Math.max(window.innerWidth / 240, window.innerHeight / 170) * 1.15, duration: 0.9, ease: "power2.inOut" }, "<")
-        .to(ref.current, { opacity: 0, duration: 0.4, ease: "none" });
+        .call(handOff)
+        .to(ref.current, { opacity: 0, duration: 0.3, ease: "none" });
     },
     { scope: ref, dependencies: [show] },
   );

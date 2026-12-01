@@ -24,7 +24,8 @@ export default function Home() {
         // The photo slams down first, then each file slides in from the left, top to bottom.
         const tl = gsap
           .timeline()
-          .from("[data-exhibit]", { scale: 1.7, y: -40, rotation: -12, autoAlpha: 0, duration: 0.42, ease: "power4.in" })
+          .from("[data-exhibit]", { scale: 1.7, y: -40, rotation: -12, duration: 0.32, ease: "power3.in" })
+          .from("[data-exhibit]", { autoAlpha: 0, duration: 0.06, ease: "none" }, "<")
           .to(root.current, { x: 5, duration: 0.05, yoyo: true, repeat: 3, ease: "none" })
           .from("[data-file], [data-card]", { x: () => -window.innerWidth, rotation: -4, duration: 0.6, stagger: 0.14, ease: "power3.out" }, "+=0.05")
           .set(root.current, { clearProps: "transform" });
