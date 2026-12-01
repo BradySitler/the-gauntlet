@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import { signOut, useSession } from "./Session";
 import LeaveGame from "./LeaveGame";
+import Intro from "./Intro";
 import { gsap, useGSAP, FULL } from "./gsap";
 import { useGame } from "./GameProvider";
 
@@ -26,6 +27,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const gm = session.game?.role === "gm";
   return (
     <div className="flex min-h-dvh flex-col">
+      <Intro />
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
