@@ -1,6 +1,7 @@
 import { gameContext } from "@/lib/session";
 import { savePhoto } from "@/lib/photos";
 import { emailGMs, hideRequestEmail } from "@/lib/email";
+import { pushToGMs } from "@/lib/push";
 import { after } from "next/server";
 
 /** File a hide request: photo, when she was hidden, and whose things. */
@@ -31,7 +32,10 @@ export async function POST(req: Request) {
     const photoUrl = await savePhoto(file);
     const r = await store.addRequest({ submitter: me, holders, hiddenAt: hiddenAt.toISOString(), location: txt("location"), note: txt("note"), photoUrl });
     const { subject, text } = hideRequestEmail(ctx.game.name);
-    after(async () => emailGMs(await store.listMembers(), subject, text));
+    after(async () => {
+      const members = await store.listMembers();
+      await Promise.all([emailGMs(members, subject, text), pushToGMs(ctx.game.id, members, "Hide request", `A player filed a hide request in ${ctx.game.name}.`)]);
+    });
     return Response.json(r);
   } catch (e) {
     console.error("Request failed", e);

@@ -9,6 +9,7 @@ import { useGameState } from "./hooks";
 import { shrinkPhoto } from "./shrink";
 import { Avatar, names } from "./bits";
 import { fmtDateTime, fromLocalInput, monthKey, toLocalInput } from "@/lib/time";
+import PushToggle from "./PushToggle";
 
 type Tab = "requests" | "find" | "tag" | "set" | "note" | "entries" | "games" | "players";
 
@@ -52,6 +53,7 @@ export default function GMConsole() {
           <Link href="/" className="btn mt-4 inline-block">Go to the board</Link>
         </div>
       )}
+      {gm && <PushToggle />}
       {gm && <Console />}
     </div>
   );
