@@ -103,7 +103,7 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
         gsap
           .timeline({ delay: 0.5 })
           .fromTo("[data-stamp]", { scale: 2.6, autoAlpha: 0, rotation: -4 }, { scale: 1, autoAlpha: 0.9, rotation: -12, duration: 0.28, ease: "power4.in" })
-          .to(ref.current, { x: 2, duration: 0.05, repeat: 3, yoyo: true, ease: "none", clearProps: "x" });
+          .to("[data-stamp]", { x: 2, duration: 0.05, repeat: 3, yoyo: true, ease: "none" });
       });
       return () => mm.revert();
     },
