@@ -98,7 +98,8 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
       mm.add(FULL, () => {
         const tl = gsap
           .timeline()
-          .from("[data-char]", { autoAlpha: 0, duration: 0.01, stagger: 0.07, ease: "none" })
+          // Letters take no room until typed, so the cursor rides along at the end of the word.
+          .from("[data-char]", { display: "none", duration: 0.01, stagger: 0.09, ease: "none" })
           .fromTo("[data-caret]", { autoAlpha: 1 }, { autoAlpha: 0, repeat: 5, yoyo: true, duration: 0.35, ease: "steps(1)" });
         return enqueue(tl, 2);
       });
