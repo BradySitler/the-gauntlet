@@ -39,6 +39,7 @@ export function Sightings({ events }: { events: GlindaEvent[] }) {
 export function Custody({ summary, now }: { summary: MonthSummary; now: number }) {
   if (summary.custody.length === 0) return <p className="text-muted">Nobody has held her this month yet.</p>;
   const max = Math.max(...summary.totals.map((t) => t.ms), 1);
+  const parade = summary.events.filter((e) => e.type === "parade" && e.photoUrl);
   return (
     <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
       <ol className="space-y-2">
@@ -70,6 +71,25 @@ export function Custody({ summary, now }: { summary: MonthSummary; now: number }
             </li>
           );
         })}
+        {parade.length > 0 && (
+          <li className="panel p-3">
+            <div className="flex items-center gap-3">
+              <span className="num w-6 text-xs text-muted">{String(summary.custody.length + 1).padStart(2, "0")}</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold">{names(summary.finalHolders)} on parade</div>
+                <div className="num text-[11px] text-muted">GRACE PERIOD · {parade.length} PHOTO{parade.length === 1 ? "" : "S"}</div>
+              </div>
+            </div>
+            <div className="mt-2 flex gap-2 overflow-x-auto pl-9">
+              {parade.map((e) => (
+                <a key={e.id} href={e.photoUrl!} target="_blank" rel="noreferrer" className="shrink-0" title={e.actor ? `by ${e.actor}` : undefined}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={e.photoUrl!} alt={`Parade photo${e.actor ? ` by ${e.actor}` : ""}`} className="h-16 w-16 rounded-sm object-cover" loading="lazy" />
+                </a>
+              ))}
+            </div>
+          </li>
+        )}
       </ol>
       <div className="panel h-fit p-4">
         <div className="kicker mb-3">Total time held</div>
