@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Suspense, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { signOut, useSession } from "./Session";
 import LeaveGame from "./LeaveGame";
 import Intro from "./Intro";
@@ -115,6 +115,11 @@ function TabBar({ current }: { current: string | null }) {
             key={t.href}
             href={t.href}
             data-tab={t.href}
+            onClick={(e) => {
+              if (on || !files.go || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              files.go(t.href);
+            }}
             aria-current={on ? "page" : undefined}
             className={`shrink-0 px-3 py-2.5 text-xs font-bold tracking-[0.14em] uppercase transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
           >
@@ -133,43 +138,95 @@ function TabBar({ current }: { current: string | null }) {
   );
 }
 
+/** Set by RoutedContent: tab links call it to close, slide and swap the case file. */
+const files: { go: ((href: string) => void) | null } = { go: null };
+
+const tabIndex = (path: string) => {
+  const t = activeTab(path);
+  return t ? TABS.findIndex((x) => x.href === t) : TABS.length;
+};
+const tabLabel = (path: string) => TABS.find((x) => x.href === activeTab(path))?.label ?? "Case file";
+
 function RoutedContent({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
   const wrapRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
-  const prev = useRef<number | null>(null);
-  // Switching tabs swipes through the files: the old file slides off one way, the new one slides in from the other.
+  const [label, setLabel] = useState(() => tabLabel(path));
+  const busy = useRef(false);
+  const incoming = useRef<number | null>(null); // direction of a file being dragged in
+  const prev = useRef(tabIndex(path));
+
+  // 1. Close the current file (tab name on the front), 2. slide it off, 3. swap the page.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const cover = wrap?.querySelector("[data-cover]");
+    files.go = (href) => {
+      if (busy.current || !wrap || !cover) return;
+      if (!window.matchMedia(FULL).matches) return router.push(href);
+      const dir = tabIndex(href) > tabIndex(path) ? 1 : -1;
+      busy.current = true;
+      setLabel(tabLabel(path));
+      window.scrollTo({ top: 0 });
+      gsap
+        .timeline({
+          onComplete: () => {
+            incoming.current = dir;
+            setLabel(tabLabel(href));
+            router.push(href);
+          },
+        })
+        .set(cover, { autoAlpha: 1, rotationY: -178 })
+        .to(cover, { rotationY: 0, duration: 0.38, ease: "power2.inOut" })
+        .to(wrap, { xPercent: -dir * 115, rotation: -dir * 4, duration: 0.38, ease: "power2.in" }, "+=0.05");
+    };
+    return () => {
+      files.go = null;
+    };
+  }, [path, router]);
+
+  // 3. Drag the next file in from the other side, then open it.
   useGSAP(
     () => {
-      const t = activeTab(path);
-      const idx = t ? TABS.findIndex((x) => x.href === t) : TABS.length;
+      const idx = tabIndex(path);
       const from = prev.current;
       prev.current = idx;
-      if (from === null || from === idx) return; // first load: the opening scene handles it
-      const dir = idx > from ? 1 : -1;
+      const dir = incoming.current ?? (idx === from ? 0 : idx > from ? 1 : -1);
+      incoming.current = null;
+      if (!dir) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
         gsap
-          .timeline({ defaults: { ease: "power3.out" } })
-          .fromTo("[data-outgoing]", { autoAlpha: 1, xPercent: 0, rotation: 0 }, { autoAlpha: 0, xPercent: -dir * 105, rotation: -dir * 7, duration: 0.45, ease: "power2.in" }, 0)
-          .fromTo(mainRef.current, { xPercent: dir * 70, rotation: dir * 5, autoAlpha: 0.4 }, { xPercent: 0, rotation: 0, autoAlpha: 1, duration: 0.6, clearProps: "transform,opacity,visibility" }, 0.12);
+          .timeline({ onComplete: () => void (busy.current = false) })
+          .set("[data-cover]", { autoAlpha: 1, rotationY: 0 })
+          .fromTo(wrapRef.current, { xPercent: dir * 115, rotation: dir * 3 }, { xPercent: 0, rotation: 0, duration: 0.5, ease: "power3.out" })
+          .to("[data-cover]", { rotationY: -178, duration: 0.42, ease: "power2.inOut" }, "+=0.05")
+          .set("[data-cover]", { autoAlpha: 0 })
+          .set(wrapRef.current, { clearProps: "transform" });
       });
+      mm.add("(prefers-reduced-motion: reduce)", () => void (busy.current = false));
       return () => mm.revert();
     },
     { dependencies: [path], scope: wrapRef },
   );
+
   return (
-    <div ref={wrapRef} className="relative flex flex-1 flex-col [overflow-x:clip]">
-      <div ref={mainRef} className="flex flex-1 flex-col" style={{ transformOrigin: "50% 100%" }}>
+    <div className="flex flex-1 flex-col [overflow-x:clip]" style={{ perspective: 1400 }}>
+      <div ref={wrapRef} className="relative flex flex-1 flex-col" style={{ transformOrigin: "50% 100%", transformStyle: "preserve-3d" }}>
         {children}
-      </div>
-      {/* Stand-in for the file being swiped away */}
-      <div
-        data-outgoing
-        aria-hidden
-        className="pointer-events-none invisible absolute inset-x-3 top-4 bottom-0 origin-bottom rounded-[2px_8px_0_0] border border-pink-soft/40 bg-gradient-to-b from-[#4a2440] to-[#21121c] shadow-[0_30px_60px_-10px_rgba(0,0,0,.9)] sm:inset-x-6"
-      >
-        <span className="absolute -top-3 left-4 rounded-t-sm border border-b-0 border-pink-soft/40 bg-[#4a2440] px-3 py-0.5 font-mono text-[9px] tracking-widest text-pink-soft">CASE FILE</span>
+        {/* Front cover of the case file: closes over the page with the tab's name on it */}
+        <div
+          data-cover
+          aria-hidden
+          className="pointer-events-none invisible absolute inset-x-0 top-0 z-20 h-[calc(100dvh-5.75rem)] origin-left rounded-[2px_8px_8px_2px] border border-pink-soft/40 bg-gradient-to-br from-[#5a2c4c] via-[#43213a] to-[#2a1525] shadow-[0_30px_60px_-10px_rgba(0,0,0,.9)]"
+          style={{ backfaceVisibility: "hidden" }}
+        >
+          <span className="absolute top-3 left-4 rounded-sm border border-pink-soft/40 px-2 py-0.5 font-mono text-[10px] tracking-[0.3em] text-pink-soft">CASE FILE</span>
+          <div className="absolute inset-x-0 top-[38%] text-center">
+            <div className="font-type text-4xl tracking-[0.2em] text-paper sm:text-6xl">{label.toUpperCase()}</div>
+            <div className="mt-3 font-mono text-[10px] tracking-[0.4em] text-pink-soft">CONFIDENTIAL · FINDING GLINDA</div>
+          </div>
+          <div className="stamp absolute right-6 bottom-10 rotate-[-12deg] text-base">Classified</div>
+        </div>
       </div>
     </div>
   );
