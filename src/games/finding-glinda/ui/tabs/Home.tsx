@@ -10,6 +10,10 @@ import { api } from "../Session";
 import { shrinkPhoto } from "../shrink";
 import { enqueue } from "../stage";
 
+// Set once the photo has slammed down, so the develop can start right then.
+let photoDown = false;
+const PHOTO_DOWN = "glinda-photo-down";
+
 export default function Home() {
   const { state, now, error } = useGame();
   const root = useRef<HTMLDivElement>(null);
@@ -26,11 +30,19 @@ export default function Home() {
           .timeline()
           .from("[data-exhibit]", { scale: 1.7, y: -40, rotation: -12, duration: 0.32, ease: "power3.in" })
           .from("[data-exhibit]", { autoAlpha: 0, duration: 0.06, ease: "none" }, "<")
+          .call(() => {
+            photoDown = true;
+            window.dispatchEvent(new Event(PHOTO_DOWN));
+          })
           .to(root.current, { x: 5, duration: 0.05, yoyo: true, repeat: 3, ease: "none" })
           .from("[data-file], [data-card]", { x: () => -window.innerWidth, rotation: -4, duration: 0.6, stagger: 0.14, ease: "power3.out" }, "+=0.05")
           .set(root.current, { clearProps: "transform" });
         gsap.to("[data-float]", { y: -8, rotation: 2, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        return enqueue(tl, 0);
+        const drop = enqueue(tl, 0);
+        return () => {
+          drop();
+          photoDown = false;
+        };
       });
       return () => mm.revert();
     },
@@ -194,7 +206,8 @@ function Exhibit({ state }: { state: GameState | null }) {
   const photo = grace ? state.paradePhoto : (state?.lastPhoto ?? null);
   const loser = grace ? names(state.current.finalHolders) : "";
 
-  // A new photo "develops": it fades up from dark like a Polaroid.
+  // A new photo "develops": it fades up from dark like a Polaroid, starting as soon as it lands
+  // and running alongside whatever comes next.
   useGSAP(
     () => {
       if (!photo) return;
@@ -203,9 +216,12 @@ function Exhibit({ state }: { state: GameState | null }) {
         const tw = gsap.fromTo(
           "[data-photo]",
           { filter: "brightness(0) sepia(1)", autoAlpha: 0.6 },
-          { filter: "brightness(1) sepia(0.15)", autoAlpha: 1, duration: 2.2, ease: "power2.out" },
+          { filter: "brightness(1) sepia(0.15)", autoAlpha: 1, duration: 2.2, ease: "power2.out", paused: true },
         );
-        return enqueue(tw, 3);
+        const play = () => tw.play();
+        if (photoDown) play();
+        window.addEventListener(PHOTO_DOWN, play);
+        return () => window.removeEventListener(PHOTO_DOWN, play);
       });
       return () => mm.revert();
     },
