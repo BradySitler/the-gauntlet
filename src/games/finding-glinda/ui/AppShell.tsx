@@ -177,6 +177,8 @@ function RoutedContent({ children }: { children: ReactNode }) {
             router.push(href);
           },
         })
+        // The current tab fades out first, then the empty file closes and slides away.
+        .to(wrap.querySelector("[data-page]"), { autoAlpha: 0, duration: 0.25, ease: "none" })
         .set(cover, { autoAlpha: 1, rotationY: -178 })
         .to(cover, { rotationY: 0, duration: 0.38, ease: "power2.inOut" })
         .to(wrap, { xPercent: -dir * 115, rotation: -dir * 4, duration: 0.38, ease: "power2.in" }, "+=0.05");
