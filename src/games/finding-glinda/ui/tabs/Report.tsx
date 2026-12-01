@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { api, useSession } from "../Session";
 import { useGame } from "../GameProvider";
 import { gsap, useGSAP, FULL } from "../gsap";
+import { enqueue } from "../stage";
 import { shrinkPhoto } from "../shrink";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
 
@@ -15,7 +16,7 @@ export default function Report() {
     () => {
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap.from("[data-sheet]", { y: 30, autoAlpha: 0, rotation: -1, duration: 0.6 });
+        return enqueue(gsap.from("[data-sheet]", { y: 30, autoAlpha: 0, rotation: -1, duration: 0.6 }));
       });
       return () => mm.revert();
     },

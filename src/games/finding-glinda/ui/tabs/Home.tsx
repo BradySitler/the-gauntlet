@@ -8,7 +8,7 @@ import { fmtDateTime, fmtDuration } from "@/lib/time";
 import type { GameState } from "../../derive";
 import { api } from "../Session";
 import { shrinkPhoto } from "../shrink";
-import { introDone } from "../Intro";
+import { enqueue } from "../stage";
 
 export default function Home() {
   const { state, now, error } = useGame();
@@ -23,16 +23,13 @@ export default function Home() {
       mm.add(FULL, () => {
         // The photo slams down first, then each file slides in from the left, top to bottom.
         const tl = gsap
-          .timeline({ paused: !introDone() })
+          .timeline()
           .from("[data-exhibit]", { scale: 1.7, y: -40, rotation: -12, autoAlpha: 0, duration: 0.42, ease: "power4.in" })
           .to(root.current, { x: 5, duration: 0.05, yoyo: true, repeat: 3, ease: "none" })
           .from("[data-file], [data-card]", { x: () => -window.innerWidth, rotation: -4, duration: 0.6, stagger: 0.14, ease: "power3.out" }, "+=0.05")
           .set(root.current, { clearProps: "transform" });
-        // Wait for the opening scene to finish before playing.
-        const play = () => tl.play();
-        window.addEventListener("glinda-intro-done", play);
         gsap.to("[data-float]", { y: -8, rotation: 2, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        return () => window.removeEventListener("glinda-intro-done", play);
+        return enqueue(tl, 0);
       });
       return () => mm.revert();
     },
@@ -42,6 +39,7 @@ export default function Home() {
   return (
     <main
       ref={root}
+      style={{ visibility: ready ? undefined : "hidden" }}
       className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-4 pb-8 sm:gap-4 sm:px-6 sm:py-5 md:h-[calc(100dvh-86px)] md:pb-5 md:min-h-[540px] md:grid-cols-[1fr_1.1fr] md:grid-rows-[auto_1fr] md:gap-6"
     >
       <SubjectFile state={state} now={now} offline={!!error} />
@@ -85,10 +83,11 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
       if (!holder || closed) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap
+        const tl = gsap
           .timeline()
           .from("[data-char]", { autoAlpha: 0, duration: 0.01, stagger: 0.07, ease: "none" })
           .fromTo("[data-caret]", { autoAlpha: 1 }, { autoAlpha: 0, repeat: 5, yoyo: true, duration: 0.35, ease: "steps(1)" });
+        return enqueue(tl, 2);
       });
       return () => mm.revert();
     },
@@ -100,10 +99,11 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
     () => {
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap
-          .timeline({ delay: 0.5 })
+        const tl = gsap
+          .timeline()
           .fromTo("[data-stamp]", { scale: 2.6, autoAlpha: 0, rotation: -4 }, { scale: 1, autoAlpha: 0.9, rotation: -12, duration: 0.28, ease: "power4.in" })
           .to("[data-stamp]", { x: 2, duration: 0.05, repeat: 3, yoyo: true, ease: "none" });
+        return enqueue(tl, 1);
       });
       return () => mm.revert();
     },
@@ -199,11 +199,12 @@ function Exhibit({ state }: { state: GameState | null }) {
       if (!photo) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap.fromTo(
+        const tw = gsap.fromTo(
           "[data-photo]",
           { filter: "brightness(0) sepia(1)", autoAlpha: 0.6 },
-          { filter: "brightness(1) sepia(0.15)", autoAlpha: 1, duration: 2.2, ease: "power2.out", delay: 0.6 },
+          { filter: "brightness(1) sepia(0.15)", autoAlpha: 1, duration: 2.2, ease: "power2.out" },
         );
+        return enqueue(tw, 3);
       });
       return () => mm.revert();
     },
@@ -405,12 +406,13 @@ function FinalReveal({ round, holder }: { round: string; holder: string }) {
       if (!open) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
-        gsap
+        const tl = gsap
           .timeline()
           .from("[data-veil]", { autoAlpha: 0, duration: 0.5 })
           .from("[data-dossier]", { y: 80, rotation: 6, autoAlpha: 0, duration: 0.8, ease: "back.out(1.4)" }, "-=0.1")
           .fromTo("[data-closed]", { scale: 3, autoAlpha: 0, rotation: 0 }, { scale: 1, autoAlpha: 0.95, rotation: -14, duration: 0.3, ease: "power4.in" }, "+=1.6")
           .to("[data-dossier]", { x: 3, duration: 0.05, repeat: 5, yoyo: true, ease: "none" });
+        return enqueue(tl, 4);
       });
       return () => mm.revert();
     },

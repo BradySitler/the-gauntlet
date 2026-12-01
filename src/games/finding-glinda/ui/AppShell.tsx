@@ -7,6 +7,7 @@ import LeaveGame from "./LeaveGame";
 import Intro from "./Intro";
 import { gsap, useGSAP, FULL } from "./gsap";
 import { useGame } from "./GameProvider";
+import { holdStage, openStage } from "./stage";
 
 export const TABS = [
   { href: "/", label: "Home" },
@@ -165,6 +166,7 @@ function RoutedContent({ children }: { children: ReactNode }) {
       if (!window.matchMedia(FULL).matches) return router.push(href);
       const dir = tabIndex(href) > tabIndex(path) ? 1 : -1;
       busy.current = true;
+      holdStage();
       setLabel(tabLabel(path));
       window.scrollTo({ top: 0 });
       gsap
@@ -195,15 +197,26 @@ function RoutedContent({ children }: { children: ReactNode }) {
       if (!dir) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
+        // The page stays hidden until the file is open, then its own animations take over.
         gsap
-          .timeline({ onComplete: () => void (busy.current = false) })
+          .timeline({
+            onComplete: () => {
+              busy.current = false;
+              openStage();
+            },
+          })
           .set("[data-cover]", { autoAlpha: 1, rotationY: 0 })
+          .set("[data-page]", { autoAlpha: 0 })
           .fromTo(wrapRef.current, { xPercent: dir * 115, rotation: dir * 3 }, { xPercent: 0, rotation: 0, duration: 0.5, ease: "power3.out" })
           .to("[data-cover]", { rotationY: -178, duration: 0.42, ease: "power2.inOut" }, "+=0.05")
           .set("[data-cover]", { autoAlpha: 0 })
-          .set(wrapRef.current, { clearProps: "transform" });
+          .set(wrapRef.current, { clearProps: "transform" })
+          .to("[data-page]", { autoAlpha: 1, duration: 0.25, ease: "none" });
       });
-      mm.add("(prefers-reduced-motion: reduce)", () => void (busy.current = false));
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        busy.current = false;
+        openStage();
+      });
       return () => mm.revert();
     },
     { dependencies: [path], scope: wrapRef },
@@ -212,7 +225,9 @@ function RoutedContent({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col [overflow-x:clip]" style={{ perspective: 1400 }}>
       <div ref={wrapRef} className="relative flex flex-1 flex-col" style={{ transformOrigin: "50% 100%", transformStyle: "preserve-3d" }}>
-        {children}
+        <div data-page className="flex flex-1 flex-col">
+          {children}
+        </div>
         {/* Front cover of the case file: closes over the page with the tab's name on it */}
         <div
           data-cover
