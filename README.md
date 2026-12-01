@@ -16,7 +16,7 @@ Environment variables:
 
 | Name | What it is |
 | --- | --- |
-| `GM_PASSWORD` | The Game Master password. Required. |
+| `GM_PASSWORD` | Used once to bring the original single game into a GM account ("Bring it over" on the New Game screen), and as the session-signing fallback when `AUTH_SECRET` is unset. |
 | `DATABASE_URL` | Postgres connection string. Add a Neon database from the Vercel Marketplace and it is set for you. Tables are created on first load. |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store for photos. Create a Blob store in the project's Storage tab and it is set for you. |
 

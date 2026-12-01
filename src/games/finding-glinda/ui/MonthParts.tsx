@@ -22,7 +22,7 @@ export function Sightings({ events }: { events: GlindaEvent[] }) {
                 <span className="kicker absolute bottom-3">Photo pending</span>
               </div>
             )}
-            {e.type === "tag" && <span className="absolute top-2 left-2 rounded bg-pink px-1.5 py-0.5 text-[10px] font-bold text-[#1a0612]">OVERTIME TAG</span>}
+            {e.type === "tag" && <span className="absolute top-2 left-2 rounded bg-pink px-1.5 py-0.5 text-[10px] font-bold text-paper">OVERTIME TAG</span>}
           </div>
           <figcaption className="p-3">
             <div className="truncate font-semibold">{names(e.holders)}</div>
@@ -39,6 +39,7 @@ export function Sightings({ events }: { events: GlindaEvent[] }) {
 export function Custody({ summary, now }: { summary: MonthSummary; now: number }) {
   if (summary.custody.length === 0) return <p className="text-muted">Nobody has held her this month yet.</p>;
   const max = Math.max(...summary.totals.map((t) => t.ms), 1);
+  const parade = summary.events.filter((e) => e.type === "parade" && e.photoUrl);
   return (
     <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
       <ol className="space-y-2">
@@ -48,9 +49,17 @@ export function Custody({ summary, now }: { summary: MonthSummary; now: number }
           return (
             <li key={i} className={`panel flex items-center gap-3 p-3 ${live ? "glow" : ""}`}>
               <span className="num w-6 text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-              <Avatar name={c.holders[0]} size={34} hot={live} />
+              {c.photoUrl ? (
+                <a href={c.photoUrl} target="_blank" rel="noreferrer" className="shrink-0" aria-label={`Where ${names(c.holders)} found her`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.photoUrl} alt="" className="h-11 w-11 rounded-sm object-cover" loading="lazy" />
+                </a>
+              ) : (
+                <Avatar name={c.holders[0]} size={34} hot={live} />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">{names(c.holders)}</div>
+                {c.photoUrl && <div className="text-[11px] text-muted">Photo: where {names(c.holders)} found her</div>}
                 <div className="num text-[11px] text-muted">
                   {fmtDateTime(c.from).toUpperCase()} → {live ? "NOW" : fmtDateTime(c.to!).toUpperCase()}
                 </div>
@@ -62,6 +71,25 @@ export function Custody({ summary, now }: { summary: MonthSummary; now: number }
             </li>
           );
         })}
+        {parade.length > 0 && (
+          <li className="panel p-3">
+            <div className="flex items-center gap-3">
+              <span className="num w-6 text-xs text-muted">{String(summary.custody.length + 1).padStart(2, "0")}</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold">{names(summary.finalHolders)} on parade</div>
+                <div className="num text-[11px] text-muted">GRACE PERIOD · {parade.length} PHOTO{parade.length === 1 ? "" : "S"}</div>
+              </div>
+            </div>
+            <div className="mt-2 flex gap-2 overflow-x-auto pl-9">
+              {parade.map((e) => (
+                <a key={e.id} href={e.photoUrl!} target="_blank" rel="noreferrer" className="shrink-0" title={e.actor ? `by ${e.actor}` : undefined}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={e.photoUrl!} alt={`Parade photo${e.actor ? ` by ${e.actor}` : ""}`} className="h-16 w-16 rounded-sm object-cover" loading="lazy" />
+                </a>
+              ))}
+            </div>
+          </li>
+        )}
       </ol>
       <div className="panel h-fit p-4">
         <div className="kicker mb-3">Total time held</div>

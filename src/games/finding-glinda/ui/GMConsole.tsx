@@ -1,13 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { GlindaEvent, Player } from "../types";
+import type { GlindaEvent, HideRequest, Membership, Player, Round } from "../types";
+import type { Session } from "./Session";
+import { defaultRound } from "../derive";
 import { LOCATION_SUGGESTIONS } from "../rules";
 import { useGameState } from "./hooks";
+import { shrinkPhoto } from "./shrink";
 import { Avatar, names } from "./bits";
-import { fmtDateTime, fromLocalInput, toLocalInput } from "@/lib/time";
+import { fmtDateTime, fromLocalInput, monthKey, toLocalInput } from "@/lib/time";
+import PushToggle from "./PushToggle";
 
-type Tab = "find" | "tag" | "set" | "note" | "entries" | "players";
+type Tab = "requests" | "find" | "tag" | "set" | "note" | "entries" | "games" | "players";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers: init?.body instanceof FormData ? undefined : { "Content-Type": "application/json" } });
@@ -18,94 +22,54 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 async function uploadPhoto(file: File): Promise<string> {
   const fd = new FormData();
-  fd.append("photo", await shrink(file));
+  fd.append("photo", await shrinkPhoto(file));
   const { url } = await api<{ url: string }>("/api/gm/upload", { method: "POST", body: fd });
   return url;
 }
 
-/** Downscale big phone photos before upload so they stay quick and under the size limit. */
-async function shrink(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.size < 900_000) return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bmp.width * scale);
-    canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-    return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
-  } catch {
-    return file;
-  }
-}
-
 export default function GMConsole() {
-  const [gm, setGm] = useState<boolean | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
-    api<{ gm: boolean }>("/api/gm/login").then((r) => setGm(r.gm)).catch(() => setGm(false));
+    api<Session>("/api/player/session").then(setSession).catch(() => setSession({ account: null, game: null }));
   }, []);
+  const gm = session?.game?.role === "gm";
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
       <header className="flex h-14 items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-pink text-sm font-black text-[#1a0612]">G</span>
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-pink text-sm font-black text-paper">G</span>
           <span className="text-sm font-bold tracking-[0.2em]">GAME MASTER</span>
         </Link>
-        {gm && (
-          <button
-            className="btn btn-ghost ml-auto !px-3 !py-1.5 text-xs"
-            onClick={async () => {
-              await api("/api/gm/login", { method: "DELETE" });
-              setGm(false);
-            }}
-          >
-            Sign out
-          </button>
-        )}
+        <Link href="/" className="btn btn-ghost ml-auto !px-3 !py-1.5 text-xs">
+          Back to the board
+        </Link>
       </header>
-      {gm === null && <p className="mt-10 text-muted">Checking…</p>}
-      {gm === false && <Login onDone={() => setGm(true)} />}
+      {session === null && <p className="mt-10 text-muted">Checking…</p>}
+      {session && !gm && (
+        <div className="panel mx-auto mt-16 max-w-sm p-6 text-center">
+          <div className="kicker">Restricted</div>
+          <p className="mt-2">Only this game&apos;s Game Master can open this page.</p>
+          <Link href="/" className="btn mt-4 inline-block">Go to the board</Link>
+        </div>
+      )}
+      {gm && <PushToggle />}
       {gm && <Console />}
     </div>
   );
 }
 
-function Login({ onDone }: { onDone: () => void }) {
-  const [pw, setPw] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      className="panel mx-auto mt-16 max-w-sm p-6"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setErr(null);
-        try {
-          await api("/api/gm/login", { method: "POST", body: JSON.stringify({ password: pw }) });
-          onDone();
-        } catch (e) {
-          setErr(e instanceof Error ? e.message : "Failed");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <div className="kicker">Restricted</div>
-      <h1 className="mt-1 text-2xl font-bold">Game Master sign-in</h1>
-      <label className="mt-5 block text-sm text-muted" htmlFor="pw">Password</label>
-      <input id="pw" type="password" className="field mt-1" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete="current-password" />
-      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      <button className="btn mt-4 w-full" disabled={busy || !pw}>{busy ? "Signing in…" : "Sign in"}</button>
-    </form>
-  );
-}
-
 function Console() {
-  const { state, refresh } = useGameState(15000);
-  const [tab, setTab] = useState<Tab>("find");
+  const { state, refresh } = useGameState(15000, "/api/state?gm=1");
+  const [tab, setTab] = useState<Tab>("requests");
+  const [requests, setRequests] = useState<HideRequest[]>([]);
+  const loadRequests = useCallback(() => api<HideRequest[]>("/api/gm/requests").then(setRequests).catch(() => {}), []);
+  useEffect(() => {
+    loadRequests();
+    const id = setInterval(loadRequests, 20000);
+    return () => clearInterval(id);
+  }, [loadRequests]);
+  const pending = requests.filter((r) => r.status === "pending").length;
   const [players, setPlayers] = useState<Player[]>([]);
   const [entries, setEntries] = useState<GlindaEvent[]>([]);
   const [flash, setFlash] = useState<string | null>(null);
@@ -126,11 +90,13 @@ function Console() {
 
   const active = players.filter((p) => p.active).map((p) => p.name);
   const tabs: [Tab, string][] = [
+    ["requests", pending ? `Requests (${pending})` : "Requests"],
     ["find", "She was found"],
     ["tag", "Overtime tag"],
     ["set", "Set holder"],
     ["note", "Note"],
     ["entries", "Entries"],
+    ["games", "Rounds"],
     ["players", "Players"],
   ];
 
@@ -139,10 +105,10 @@ function Console() {
       <div className="panel mt-4 flex items-center gap-3 p-4">
         <Avatar name={state?.holders[0] ?? "?"} hot />
         <div>
-          <div className="kicker">Has her now</div>
+          <div className="kicker">Has her now{state?.secret === false && state.lastChange?.type === "hide" && state.phase !== "grace" ? " · players see Unknown" : ""}</div>
           <div className="text-xl font-bold">{state ? names(state.holders) : "…"}</div>
         </div>
-        {state?.inOvertime && <span className="ml-auto rounded bg-pink px-2 py-1 text-xs font-bold text-[#1a0612]">OVERTIME</span>}
+        {state?.inOvertime && <span className="ml-auto rounded bg-pink px-2 py-1 text-xs font-bold text-paper">OVERTIME</span>}
       </div>
 
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
@@ -156,12 +122,28 @@ function Console() {
       {flash && <div className="mt-4 rounded-lg border border-pink-deep bg-pink/10 p-3 text-sm">{flash}</div>}
 
       <div className="mt-4">
+        {tab === "requests" && (
+          <Requests
+            requests={requests}
+            onDone={(m) => {
+              loadRequests();
+              done(m);
+            }}
+          />
+        )}
+        {tab === "games" && <Games onDone={done} />}
         {tab === "find" && <FindForm players={active} current={state?.holders ?? []} onDone={done} />}
         {tab === "tag" && <TagForm players={active} current={state?.holders ?? []} entries={entries} inOvertime={!!state?.inOvertime} onDone={done} />}
         {tab === "set" && <SetForm players={active} onDone={done} />}
         {tab === "note" && <NoteForm onDone={done} />}
         {tab === "entries" && <Entries entries={entries} onChange={() => done("Saved.")} />}
-        {tab === "players" && <Players players={players} setPlayers={setPlayers} />}
+        {tab === "players" && (
+          <div className="space-y-4">
+            <GameCode />
+            <Players players={players} setPlayers={setPlayers} />
+            <Accounts />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -446,7 +428,7 @@ function NoteForm({ onDone }: { onDone: (m: string) => void }) {
 
 /* ---------------- entries ---------------- */
 
-const TYPE_LABEL: Record<GlindaEvent["type"], string> = { hide: "Find", tag: "Tag", set: "Holder set", note: "Note" };
+const TYPE_LABEL: Record<GlindaEvent["type"], string> = { hide: "Find", tag: "Tag", set: "Holder set", note: "Note", parade: "Parade" };
 
 function Entries({ entries, onChange }: { entries: GlindaEvent[]; onChange: () => void }) {
   if (entries.length === 0) return <p className="text-muted">Nothing logged yet.</p>;
@@ -607,6 +589,299 @@ function Players({ players, setPlayers }: { players: Player[]; setPlayers: (p: P
         ))}
       </ul>
       <p className="mt-3 text-xs text-muted">Removed players keep their history, they just stop showing in the roster and pickers.</p>
+    </div>
+  );
+}
+
+/* ---------------- requests ---------------- */
+
+const STATUS_LABEL: Record<HideRequest["status"], string> = { pending: "Waiting on you", accepted: "Accepted", rejected: "Rejected" };
+
+function Requests({ requests, onDone }: { requests: HideRequest[]; onDone: (m: string) => void }) {
+  const [showAll, setShowAll] = useState(false);
+  const pending = requests.filter((r) => r.status === "pending");
+  const decided = requests.filter((r) => r.status !== "pending");
+  return (
+    <div className="space-y-3">
+      {pending.length === 0 && <p className="panel p-4 text-sm text-muted">No hide reports waiting. Players file them from “File a report” on the site.</p>}
+      {pending.map((r) => (
+        <RequestCard key={r.id} r={r} onDone={onDone} />
+      ))}
+      {decided.length > 0 && (
+        <button className="text-xs text-muted underline" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Hide past reports" : `Show past reports (${decided.length})`}
+        </button>
+      )}
+      {showAll && decided.map((r) => <RequestCard key={r.id} r={r} onDone={onDone} />)}
+    </div>
+  );
+}
+
+function RequestCard({ r, onDone }: { r: HideRequest; onDone: (m: string) => void }) {
+  const [note, setNote] = useState("");
+  const { busy, err, run } = useSubmit(onDone);
+  const decide = (action: "accept" | "reject") =>
+    run(async () => {
+      await api("/api/gm/requests", { method: "POST", body: JSON.stringify({ id: r.id, action, gmNote: note }) });
+      return action === "accept" ? `Accepted. Glinda is now with ${names(r.holders)} (players see Unknown).` : `Rejected ${r.submitter}'s report.`;
+    });
+  return (
+    <div className="panel p-4">
+      <div className="flex gap-3">
+        <a href={r.photoUrl} target="_blank" rel="noreferrer" className="shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={r.photoUrl} alt="Where they found her" className="h-24 w-24 rounded-md object-cover" />
+        </a>
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="kicker">{STATUS_LABEL[r.status]} · filed {fmtDateTime(r.createdAt)}</div>
+          <div className="mt-1 font-semibold">
+            {r.submitter} hid her in {names(r.holders)}&apos;s things
+          </div>
+          <div className="text-muted">Hidden {fmtDateTime(r.hiddenAt)}</div>
+          {r.location && <div className="text-muted">Spot: {r.location}</div>}
+          {r.note && <div className="text-muted">“{r.note}”</div>}
+          {r.gmNote && <div className="mt-1 text-pink-soft">GM: {r.gmNote}</div>}
+        </div>
+      </div>
+      {r.status === "pending" && (
+        <div className="mt-3 space-y-2 border-t border-line pt-3">
+          <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note to the player (optional)" />
+          <div className="flex gap-2">
+            <button className="btn flex-1" disabled={busy} onClick={() => decide("accept")}>Accept</button>
+            <button className="btn btn-ghost flex-1" disabled={busy} onClick={() => decide("reject")}>Reject</button>
+          </div>
+          {err && <p className="text-sm text-danger">{err}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- games (rounds) ---------------- */
+
+type RoundForm = { name: string; startsAt: string; overtimeAt: string; endsAt: string; graceEndsAt: string };
+
+const toForm = (r: Pick<Round, "name" | "startsAt" | "overtimeAt" | "endsAt" | "graceEndsAt">): RoundForm => ({
+  name: r.name,
+  startsAt: toLocalInput(new Date(r.startsAt)),
+  overtimeAt: toLocalInput(new Date(r.overtimeAt)),
+  endsAt: toLocalInput(new Date(r.endsAt)),
+  graceEndsAt: toLocalInput(new Date(r.graceEndsAt)),
+});
+
+const fromForm = (f: RoundForm) => ({
+  name: f.name,
+  startsAt: fromLocalInput(f.startsAt).toISOString(),
+  overtimeAt: fromLocalInput(f.overtimeAt).toISOString(),
+  endsAt: fromLocalInput(f.endsAt).toISOString(),
+  graceEndsAt: fromLocalInput(f.graceEndsAt).toISOString(),
+});
+
+function RoundFields({ f, set }: { f: RoundForm; set: (f: RoundForm) => void }) {
+  const field = (k: keyof RoundForm, label: string, hint?: string) => (
+    <div>
+      <Label hint={hint}>{label}</Label>
+      <input type="datetime-local" className="field" value={f[k]} onChange={(e) => set({ ...f, [k]: e.target.value })} />
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label>Name</Label>
+        <input className="field" value={f.name} maxLength={60} onChange={(e) => set({ ...f, name: e.target.value })} placeholder="December 2026" />
+      </div>
+      {field("startsAt", "Starts")}
+      {field("overtimeAt", "Overtime starts", "Tags count from here until the end.")}
+      {field("endsAt", "Round ends", "Whoever has her now is the final holder.")}
+      {field("graceEndsAt", "Grace period ends", "The “Grace Period” timer counts down to this. Then it goes back to “Photo due”.")}
+    </div>
+  );
+}
+
+function Games({ onDone }: { onDone: (m: string) => void }) {
+  const [rounds, setRounds] = useState<Round[] | null>(null);
+  const load = useCallback(() => api<Round[]>("/api/gm/rounds").then(setRounds).catch(() => setRounds([])), []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const [form, setForm] = useState<RoundForm>(() => toForm(defaultRound(monthKey(new Date()))));
+  const { busy, err, run } = useSubmit((m) => {
+    load();
+    onDone(m);
+  });
+
+  return (
+    <div className="space-y-4">
+      <form
+        className="panel space-y-4 p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(async () => {
+            await api("/api/gm/rounds", { method: "POST", body: JSON.stringify(fromForm(form)) });
+            return `Round “${form.name}” created.`;
+          });
+        }}
+      >
+        <div>
+          <div className="text-lg font-bold">New round</div>
+          <p className="text-sm text-muted">Without a round set, each calendar month runs on its own: Overtime 7 PM on the last day, grace period until the end of the next day.</p>
+        </div>
+        <RoundFields f={form} set={setForm} />
+        {err && <p className="text-sm text-danger">{err}</p>}
+        <button className="btn w-full" disabled={busy || !form.name.trim()}>{busy ? "Saving…" : "Create round"}</button>
+      </form>
+      <div className="kicker">All rounds</div>
+      {rounds === null && <p className="text-sm text-muted">Loading…</p>}
+      <ul className="space-y-2">
+        {rounds?.map((r) => (
+          <RoundRow key={r.id} r={r} onDone={(m) => { load(); onDone(m); }} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function RoundRow({ r, onDone }: { r: Round; onDone: (m: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [f, setF] = useState(() => toForm(r));
+  const { busy, err, run } = useSubmit(onDone);
+  return (
+    <li className="panel p-3 text-sm">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">{r.name} {!r.stored && <span className="text-xs font-normal text-muted">(automatic month)</span>}</div>
+          <div className="text-muted">{fmtDateTime(r.startsAt)} → {fmtDateTime(r.endsAt)}</div>
+          <div className="text-xs text-muted">Overtime {fmtDateTime(r.overtimeAt)} · grace until {fmtDateTime(r.graceEndsAt)}</div>
+        </div>
+        {r.stored ? (
+          <button className="btn btn-ghost !px-3 !py-1.5 text-xs" onClick={() => setEditing((v) => !v)}>{editing ? "Cancel" : "Edit"}</button>
+        ) : (
+          <button
+            className="btn btn-ghost !px-3 !py-1.5 text-xs"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await api("/api/gm/rounds", { method: "POST", body: JSON.stringify(fromForm(toForm(r))) });
+                return `Saved “${r.name}” as a round you can edit.`;
+              })
+            }
+          >
+            Customize
+          </button>
+        )}
+      </div>
+      {editing && (
+        <div className="mt-3 space-y-3 border-t border-line pt-3">
+          <RoundFields f={f} set={setF} />
+          <div className="flex gap-2">
+            <button
+              className="btn flex-1"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await api("/api/gm/rounds", { method: "PATCH", body: JSON.stringify({ id: r.id, ...fromForm(f) }) });
+                  setEditing(false);
+                  return "Round updated.";
+                })
+              }
+            >
+              Save
+            </button>
+            {!confirm ? (
+              <button className="btn btn-ghost" onClick={() => setConfirm(true)}>Delete</button>
+            ) : (
+              <button
+                className="btn !bg-danger"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await api(`/api/gm/rounds?id=${encodeURIComponent(r.id)}`, { method: "DELETE" });
+                    return "Round deleted. Its entries are kept.";
+                  })
+                }
+              >
+                Yes, delete
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
+    </li>
+  );
+}
+
+/* ---------------- game code + accounts ---------------- */
+
+function GameCode() {
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [saved, setSaved] = useState<{ name: string; gameCode: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    api<{ name: string; gameCode: string }>("/api/gm/settings")
+      .then((r) => {
+        setSaved(r);
+        setName(r.name);
+        setCode(r.gameCode);
+      })
+      .catch(() => {});
+  }, []);
+  const changed = saved && (name !== saved.name || code !== saved.gameCode);
+  return (
+    <form
+      className="panel space-y-3 p-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setErr(null);
+        try {
+          setSaved(await api<{ name: string; gameCode: string }>("/api/gm/settings", { method: "POST", body: JSON.stringify({ name, gameCode: code }) }));
+        } catch (x) {
+          setErr(x instanceof Error ? x.message : "Failed");
+        }
+      }}
+    >
+      <div>
+        <Label>Game name</Label>
+        <input className="field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <Label hint="Players enter this on the Join Game screen. Up to 10 letters or numbers.">Game code</Label>
+        <input className="field font-mono" value={code} maxLength={10} onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, ""))} />
+      </div>
+      {err && <p className="text-sm text-danger">{err}</p>}
+      <button className="btn" disabled={!changed || !code || !name.trim()}>Save</button>
+    </form>
+  );
+}
+
+function Accounts() {
+  const [members, setMembers] = useState<Membership[] | null>(null);
+  useEffect(() => {
+    api<Membership[]>("/api/gm/members").then(setMembers).catch(() => setMembers([]));
+  }, []);
+  const players = members?.filter((m) => m.role === "player") ?? [];
+  if (!players.length) return <p className="text-xs text-muted">No one has joined with the code yet.</p>;
+  return (
+    <div className="panel p-5">
+      <Label hint="Everyone who joined with the code. Remove someone who picked the wrong name; they can join again.">Accounts</Label>
+      <ul className="divide-y divide-line text-sm">
+        {players.map((m) => (
+          <li key={m.accountId} className="flex items-center gap-2 py-2">
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold">{m.playerName}</div>
+              <div className="truncate text-xs text-muted">{m.email}</div>
+            </div>
+            <button
+              className="btn btn-ghost !px-3 !py-1.5 text-xs"
+              onClick={async () => setMembers(await api<Membership[]>("/api/gm/members", { method: "POST", body: JSON.stringify({ accountId: m.accountId }) }))}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

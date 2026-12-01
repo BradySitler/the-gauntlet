@@ -1,8 +1,9 @@
-import { isGM, unauthorized } from "@/lib/auth";
+import { gmContext } from "@/lib/session";
 import { savePhoto } from "@/lib/photos";
 
 export async function POST(req: Request) {
-  if (!(await isGM())) return unauthorized();
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
   const form = await req.formData();
   const file = form.get("photo");
   if (!(file instanceof File) || file.size === 0) return Response.json({ error: "No photo" }, { status: 400 });
