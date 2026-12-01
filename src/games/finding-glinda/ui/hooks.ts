@@ -3,20 +3,20 @@ import { useCallback, useEffect, useState } from "react";
 import type { GameState } from "../derive";
 
 /** Polls the game state so every phone stays live. */
-export function useGameState(intervalMs = 8000) {
+export function useGameState(intervalMs = 8000, url = "/api/state") {
   const [state, setState] = useState<GameState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/state", { cache: "no-store" });
+      const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setState(await res.json());
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Offline");
     }
-  }, []);
+  }, [url]);
 
   useEffect(() => {
     let id: ReturnType<typeof setInterval> | undefined;

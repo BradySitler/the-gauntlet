@@ -1,10 +1,11 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap, useGSAP, FULL } from "../gsap";
 import { useGame } from "../GameProvider";
 import { GlindaMark, names } from "../bits";
+import Shuffle from "@/components/react-bits/Shuffle";
 import { fmtDateTime, fmtDuration } from "@/lib/time";
-import type { GameState } from "../../derive";
+import { UNKNOWN, type GameState } from "../../derive";
 
 export default function Home() {
   const { state, now, error } = useGame();
@@ -37,6 +38,7 @@ export default function Home() {
       <SubjectFile state={state} now={now} offline={!!error} />
       <Exhibit state={state} />
       <Timeline state={state} now={now} />
+      {state?.phase === "grace" && state.current.finalHolders.length > 0 && <FinalReveal round={state.month} holder={names(state.current.finalHolders)} />}
     </main>
   );
 }
@@ -46,9 +48,11 @@ export default function Home() {
 function stampText(s: GameState | null, offline: boolean) {
   if (offline) return "No signal";
   if (!s) return "Pending";
+  if (s.phase === "grace" || s.phase === "idle") return "Case closed";
+  if (s.phase === "upcoming") return "Pending";
   if (s.holders.length === 0) return "Unassigned";
   if (s.inOvertime) return "Overtime";
-  if (s.photoDue) return "Photo owed";
+  if (s.secret) return "At large";
   return "Active";
 }
 
@@ -62,13 +66,14 @@ function transfer(s: GameState) {
 
 function SubjectFile({ state, now, offline }: { state: GameState | null; now: number; offline: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const holder = state ? names(state.holders) : "";
+  const holder = state ? names(state.phase === "grace" ? state.current.finalHolders : state.holders) : "";
   const stamp = stampText(state, offline);
+  const closed = state?.phase === "grace";
 
   // The custodian's name is typed out letter by letter whenever it changes.
   useGSAP(
     () => {
-      if (!holder) return;
+      if (!holder || closed) return;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
         gsap
@@ -97,7 +102,7 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
   );
 
   const held = state?.holderSince && now ? now - new Date(state.holderSince).getTime() : null;
-  const caseNo = state ? `${state.month.replace("-", "")}-GL` : "------";
+  const caseNo = state ? (/^\d{4}-\d{2}$/.test(state.month) ? `${state.month.replace("-", "")}-GL` : state.month.slice(0, 6).toUpperCase()) : "------";
 
   return (
     <section ref={ref} data-file className="folder relative mt-3 p-4 pt-5 sm:p-6 sm:pt-7" aria-live="polite">
@@ -111,31 +116,59 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
       <div className="kicker">Subject: Glinda<span className="hidden sm:inline"> · Status report</span></div>
 
       <div className="mt-2 sm:mt-3">
-        <div className="kicker !text-[10px]">Current custodian</div>
+        <div className="kicker !text-[10px]">{closed ? "Final holder" : "Current custodian"}
+          {!closed && state?.secret && <span className="hidden sm:inline"> · identity unknown</span>}</div>
         <div className="typed-line flex items-end pb-1">
-          <span className="font-type truncate text-[2.1rem] leading-tight text-text sm:text-5xl" aria-label={holder || "Unknown"}>
-            {(holder || "Unknown").split("").map((c, i) => (
-              <span key={i} data-char aria-hidden>
-                {c}
+          {closed ? (
+            <Shuffle
+              key={holder}
+              text={holder}
+              tag="span"
+              textAlign="left"
+              className="font-type truncate !normal-case leading-tight text-pink-soft"
+              style={{ fontSize: "clamp(2.1rem, 6vw, 3rem)" }}
+              shuffleDirection="up"
+              shuffleTimes={3}
+              duration={0.45}
+              stagger={0.06}
+              triggerOnHover={false}
+              triggerOnce
+              rootMargin="0px"
+              scrambleCharset="ABCDEFGHIJKLMNOPQRSTUVWXYZ?#"
+            />
+          ) : (
+            <>
+              <span className={`font-type truncate text-[2.1rem] leading-tight sm:text-5xl ${state?.secret ? "text-pink-soft" : "text-text"}`} aria-label={holder || "Unknown"}>
+                {(holder || "Unknown").split("").map((c, i) => (
+                  <span key={i} data-char aria-hidden>
+                    {c}
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
-          <span data-caret aria-hidden className="mb-1.5 ml-0.5 inline-block h-8 w-[3px] bg-pink-soft sm:h-10" />
+              <span data-caret aria-hidden className="mb-1.5 ml-0.5 inline-block h-8 w-[3px] bg-pink-soft sm:h-10" />
+            </>
+          )}
         </div>
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:mt-4 sm:gap-y-3">
         <div>
-          <dt className="kicker !text-[10px]">In custody for</dt>
-          <dd className="num typed-line mt-0.5 pb-0.5 text-base font-bold sm:text-lg">{held !== null ? fmtDuration(held) : "—"}</dd>
+          <dt className="kicker !text-[10px]">{closed ? "Held at the end for" : "In custody for"}</dt>
+          <dd className="num typed-line mt-0.5 pb-0.5 text-base font-bold sm:text-lg">
+            {held !== null ? fmtDuration(closed && state ? new Date(state.monthEndAt).getTime() - new Date(state.holderSince!).getTime() : held) : "—"}
+          </dd>
         </div>
         <div className="min-w-0">
-          <dt className="kicker !text-[10px]">Since</dt>
-          <dd className="typed-line mt-0.5 truncate pb-0.5 text-base sm:text-lg">{state?.holderSince ? fmtDateTime(state.holderSince) : "—"}</dd>
+          <dt className="kicker !text-[10px]">{state?.secret ? "Last seen with" : "Since"}</dt>
+          <dd className="typed-line mt-0.5 truncate pb-0.5 text-base sm:text-lg">
+            {state?.secret ? (state.lastSeenWith ?? "—") : state?.holderSince ? fmtDateTime(state.holderSince) : "—"}
+          </dd>
         </div>
         <div className="col-span-2 min-w-0">
-          <dt className="kicker !text-[10px]">Last transfer</dt>
-          <dd className="typed-line mt-0.5 truncate pb-0.5">{state ? transfer(state) : "—"}</dd>
+          <dt className="kicker !text-[10px]">{state?.secret ? "Hidden" : "Last transfer"}</dt>
+          <dd className="typed-line mt-0.5 truncate pb-0.5">
+            {state?.secret && state.holderSince ? `${fmtDateTime(state.holderSince)}${state.lastChange?.location ? ` · ${state.lastChange.location}` : ""}` : state ? transfer(state) : "—"}
+          </dd>
         </div>
       </dl>
     </section>
@@ -195,7 +228,11 @@ function Exhibit({ state }: { state: GameState | null }) {
           {photo ? (
             <>
               <div className="font-type truncate text-lg leading-tight sm:text-xl">
-                {photo.type === "tag" ? `Tagged: ${names(photo.holders)}` : `Found in ${names(photo.holders)}'s things`}
+                {photo.holders.includes(UNKNOWN)
+                  ? "Last seen here"
+                  : photo.type === "tag"
+                    ? `Tagged: ${names(photo.holders)}`
+                    : `Found in ${names(photo.holders)}'s things`}
               </div>
               <div className="flex justify-between gap-2 text-xs text-ink/70">
                 <span className="truncate">
@@ -222,48 +259,138 @@ function split(targetIso: string, now: number) {
 }
 
 function Timeline({ state, now }: { state: GameState | null; now: number }) {
-  const due = state?.photoDue;
+  const phase = state?.phase;
+  const over = phase === "grace" || phase === "idle";
+  const first =
+    phase === "upcoming"
+      ? { label: "Game starts", target: state?.startsAt, sub: state ? fmtDateTime(state.startsAt) : "" }
+      : phase === "overtime"
+        ? { label: "Overtime ends", target: state?.monthEndAt, sub: "Tag until the case closes", hot: true }
+        : { label: "Overtime in", target: over ? undefined : state?.overtimeAt, sub: state ? fmtDateTime(state.overtimeAt) : "", done: over };
+  const dl = state?.deadline;
   return (
-    <section className="grid grid-cols-3 gap-2 sm:gap-3 md:col-start-1 md:row-start-2 md:grid-cols-1 md:grid-rows-3">
-      <Card
-        label={state?.inOvertime ? "Overtime ends" : "Overtime in"}
-        target={state?.inOvertime ? state.monthEndAt : state?.overtimeAt}
-        sub={state ? (state.inOvertime ? "Tag until midnight" : fmtDateTime(state.overtimeAt)) : ""}
-        now={now}
-        hot={state?.inOvertime}
-      />
-      <Card label="Case closes" target={state?.monthEndAt} sub={state ? fmtDateTime(state.monthEndAt) : ""} now={now} />
-      {due ? (
-        <Card label={`Photo due · ${due.hiddenBy ?? "hider"}`} target={due.dueAt} sub={`By ${fmtDateTime(due.dueAt)}`} now={now} hot />
+    <section className="grid grid-cols-1 grid-rows-3 gap-2 sm:gap-3 md:col-start-1 md:row-start-2">
+      <Card {...first} now={now} />
+      <Card label="Case closes" target={over ? undefined : state?.monthEndAt} sub={state ? fmtDateTime(state.monthEndAt) : ""} now={now} done={over} />
+      {dl ? (
+        <Card
+          label={dl.label}
+          target={dl.dueAt}
+          sub={dl.label === "Grace Period" ? `No hiding until ${fmtDateTime(dl.dueAt)}` : `Hid her today? Send it by ${fmtDateTime(dl.dueAt)}`}
+          now={now}
+          hot={dl.label === "Grace Period"}
+        />
       ) : (
-        <div data-card className="folder flex flex-col justify-between p-3 md:flex-row md:items-center md:px-5">
-          <div className="contents md:block">
-            <div className="kicker order-1 !text-[10px] leading-tight md:!text-xs">Photo deadline</div>
-            <div className="order-4 mt-1 hidden text-[10px] leading-tight text-muted sm:block md:text-sm">Hide today, send by 11:59 PM</div>
-          </div>
-          <div className="font-type order-2 mt-1 text-base leading-tight text-pink-soft md:text-2xl">None owed</div>
-        </div>
+        <Card label="Photo due" sub="No game running" now={now} done />
       )}
     </section>
   );
 }
 
-function Card({ label, target, sub, now, hot }: { label: string; target?: string; sub: string; now: number; hot?: boolean }) {
+/** One timer: label on the left, days/hours/minutes/seconds on a single line on the right. */
+function Card({ label, target, sub, now, hot, done }: { label: string; target?: string; sub: string; now: number; hot?: boolean; done?: boolean }) {
   const t = target && now ? split(target, now) : null;
   const pad = (n: number) => String(n).padStart(2, "0");
-  const big = t ? (t.d > 0 ? `${t.d}d ${pad(t.h)}h` : `${pad(t.h)}:${pad(t.m)}`) : "--";
-  const small = t ? (t.d > 0 ? `${pad(t.m)}m ${pad(t.s)}s` : `${pad(t.s)}s`) : "";
+  const parts: [string, string][] = t ? [...(t.d > 0 ? [[String(t.d), "d"] as [string, string]] : []), [pad(t.h), "h"], [pad(t.m), "m"], [pad(t.s), "s"]] : [];
   return (
-    <div data-card className={`folder flex flex-col justify-between p-3 md:flex-row md:items-center md:px-5 ${hot ? "glow" : ""}`}>
-      <div className="contents md:block md:min-w-0">
-        <div className="kicker order-1 truncate !text-[10px] leading-tight md:!text-xs">{label}</div>
-        <div className="order-4 mt-1 hidden truncate text-[10px] leading-tight text-muted sm:block md:text-sm">{sub}</div>
+    <div data-card className={`folder flex min-w-0 items-center justify-between gap-3 px-3 py-2 sm:px-5 sm:py-3 ${hot ? "glow" : ""}`}>
+      <div className="min-w-0">
+        <div className="kicker truncate !text-[10px] leading-tight sm:!text-xs">{label}</div>
+        <div className="mt-0.5 truncate text-[11px] leading-tight text-muted sm:text-sm">{sub}</div>
       </div>
-      <div className="contents md:block md:text-right">
-        <div className={`font-type order-2 mt-1 text-xl leading-none sm:text-2xl md:mt-0 md:text-5xl ${hot ? "text-pink-soft" : ""} ${t?.done ? "text-danger" : ""}`}>
-          {t?.done ? "Now" : big}
+      <div className={`font-type shrink-0 text-right leading-none whitespace-nowrap ${hot ? "text-pink-soft" : ""}`} aria-label={label}>
+        {done || t?.done ? (
+          <span className="text-lg text-muted sm:text-2xl">{done ? "Closed" : "Now"}</span>
+        ) : t ? (
+          parts.map(([v, u]) => (
+            <span key={u} className="ml-1.5 first:ml-0 sm:ml-2.5">
+              <span className="text-[1.35rem] sm:text-3xl md:text-[2rem]">{v}</span>
+              <span className="ml-px text-[11px] text-muted sm:text-sm">{u}</span>
+            </span>
+          ))
+        ) : (
+          <span className="text-lg text-muted">--</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- End of game: the big reveal ---------------- */
+
+function FinalReveal({ round, holder }: { round: string; holder: string }) {
+  const key = `glinda-reveal-${round}`;
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Show once per game on each device (falls back to showing it if storage is blocked).
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = localStorage.getItem(key) === "1";
+    } catch {}
+    if (!seen) {
+      const id = setTimeout(() => setOpen(true), 400);
+      return () => clearTimeout(id);
+    }
+  }, [key]);
+
+  useGSAP(
+    () => {
+      if (!open) return;
+      const mm = gsap.matchMedia();
+      mm.add(FULL, () => {
+        gsap
+          .timeline()
+          .from("[data-veil]", { autoAlpha: 0, duration: 0.5 })
+          .from("[data-dossier]", { y: 80, rotation: 6, autoAlpha: 0, duration: 0.8, ease: "back.out(1.4)" }, "-=0.1")
+          .fromTo("[data-closed]", { scale: 3, autoAlpha: 0, rotation: 0 }, { scale: 1, autoAlpha: 0.95, rotation: -14, duration: 0.3, ease: "power4.in" }, "+=1.6")
+          .to("[data-dossier]", { x: 3, duration: 0.05, repeat: 5, yoyo: true, ease: "none" });
+      });
+      return () => mm.revert();
+    },
+    { scope: ref, dependencies: [open] },
+  );
+
+  if (!open) return null;
+  const close = () => {
+    try {
+      localStorage.setItem(key, "1");
+    } catch {}
+    setOpen(false);
+  };
+
+  return (
+    <div ref={ref} className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={`Case closed. The final holder is ${holder}`} onClick={close}>
+      <div data-veil className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+      <div data-dossier className="folder relative w-full max-w-md p-6 pt-8 text-center sm:p-10">
+        <div className="absolute -top-3 left-0 rounded-t-md border border-b-0 border-[#4a2c43] bg-[#2a1725] px-3 py-0.5">
+          <span className="kicker !text-pink-soft">Final report</span>
         </div>
-        <div className="num order-3 mt-1 text-[11px] text-muted md:text-sm">{t?.done ? "" : small}</div>
+        <div className="kicker">The case is closed. Glinda was last in the custody of</div>
+        <div className="mt-5 min-h-[3.5rem]">
+          <Shuffle
+            text={holder}
+            tag="span"
+            textAlign="center"
+            className="font-type !normal-case text-paper"
+            style={{ fontSize: "clamp(2.4rem, 10vw, 3.75rem)" }}
+            shuffleDirection="up"
+            shuffleTimes={4}
+            duration={0.5}
+            stagger={0.08}
+            animationMode="random"
+            triggerOnHover={false}
+            triggerOnce
+            rootMargin="0px"
+            scrambleCharset="ABCDEFGHIJKLMNOPQRSTUVWXYZ?#"
+          />
+        </div>
+        <p className="mt-5 text-sm text-muted">They carry her around for the first school day. No hiding until the grace period ends.</p>
+        <div data-closed className="stamp pointer-events-none absolute -top-4 right-3 bg-panel text-base sm:text-xl">Case closed</div>
+        <button className="btn mt-6" onClick={close}>
+          Close the file
+        </button>
       </div>
     </div>
   );

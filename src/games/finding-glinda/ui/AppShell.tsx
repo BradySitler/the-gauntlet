@@ -15,7 +15,7 @@ export const TABS = [
 
 function activeTab(path: string) {
   if (path === "/") return "/";
-  return TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href ?? "/";
+  return TABS.find((t) => t.href !== "/" && path.startsWith(t.href))?.href ?? null;
 }
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -34,7 +34,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {state?.inOvertime && (
             <span className="stamp !px-1.5 !py-0 text-[10px]">OVERTIME</span>
           )}
-          <Link href="/gm" className="ml-auto text-xs text-muted hover:text-text">
+          <Link href="/report" className="ml-auto rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
+            File a report
+          </Link>
+          <Link href="/gm" className="text-xs text-muted hover:text-text">
             GM
           </Link>
         </div>
@@ -64,7 +67,11 @@ function TabBar({ current }: { current: string | null }) {
       const nav = navRef.current;
       const bar = barRef.current;
       const link = current ? nav?.querySelector<HTMLElement>(`[data-tab="${current}"]`) : null;
-      if (!nav || !bar || !link) return;
+      if (!nav || !bar) return;
+      if (!link) {
+        gsap.set(bar, { autoAlpha: 0 });
+        return;
+      }
       const place = (animate: boolean) => {
         const vars = { x: link.offsetLeft, scaleX: link.offsetWidth, autoAlpha: 1 };
         if (animate) gsap.to(bar, { ...vars, duration: 0.45, ease: "power3.inOut" });

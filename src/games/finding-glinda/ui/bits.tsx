@@ -18,7 +18,7 @@ export function Avatar({ name, size = 40, hot = false }: { name: string; size?: 
       style={{ width: size, height: size, fontSize: size * 0.42, border: "1px solid var(--line)" }}
       aria-hidden
     >
-      {name.trim().charAt(0).toUpperCase()}
+      {name === "Unknown" ? "?" : name.trim().charAt(0).toUpperCase()}
     </div>
   );
 }
