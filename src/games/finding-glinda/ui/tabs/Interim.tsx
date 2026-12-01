@@ -38,7 +38,7 @@ export function PlayersTab() {
           <div key={p.name} className={`panel p-4 ${p.hasHer ? "glow" : ""}`}>
             <div className="flex items-center justify-between">
               <span className="kicker">#{String(i + 1).padStart(2, "0")}</span>
-              {p.hasHer && <span className="rounded-full bg-pink px-2 py-0.5 text-[10px] font-bold tracking-widest text-[#1a0612]">HAS HER</span>}
+              {p.hasHer && <span className="rounded-full bg-pink px-2 py-0.5 text-[10px] font-bold tracking-widest text-paper">HAS HER</span>}
             </div>
             <div className="mt-3 flex items-center gap-3">
               <Avatar name={p.name} size={36} hot={p.hasHer} />

@@ -50,7 +50,7 @@ export default function GMConsole() {
     <div className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
       <header className="flex h-14 items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-pink text-sm font-black text-[#1a0612]">G</span>
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-pink text-sm font-black text-paper">G</span>
           <span className="text-sm font-bold tracking-[0.2em]">GAME MASTER</span>
         </Link>
         {gm && (
@@ -142,7 +142,7 @@ function Console() {
           <div className="kicker">Has her now</div>
           <div className="text-xl font-bold">{state ? names(state.holders) : "…"}</div>
         </div>
-        {state?.inOvertime && <span className="ml-auto rounded bg-pink px-2 py-1 text-xs font-bold text-[#1a0612]">OVERTIME</span>}
+        {state?.inOvertime && <span className="ml-auto rounded bg-pink px-2 py-1 text-xs font-bold text-paper">OVERTIME</span>}
       </div>
 
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">

@@ -25,11 +25,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-items-center rounded-md bg-pink text-sm font-black text-[#1a0612]">G</span>
-            <span className="text-sm font-bold tracking-[0.2em]">FINDING GLINDA</span>
+            <span className="font-type grid h-7 w-7 place-items-center rounded-sm border border-pink-soft/50 bg-pink text-base text-paper">G</span>
+            <span className="leading-none">
+              <span className="font-type block text-base tracking-[0.18em]">FINDING GLINDA</span>
+              <span className="kicker block !text-[9px] !tracking-[0.3em]">Case file · Classified</span>
+            </span>
           </Link>
           {state?.inOvertime && (
-            <span className="rounded bg-pink px-2 py-0.5 text-[10px] font-bold tracking-widest text-[#1a0612]">OVERTIME</span>
+            <span className="stamp !px-1.5 !py-0 text-[10px]">OVERTIME</span>
           )}
           <Link href="/gm" className="ml-auto text-xs text-muted hover:text-text">
             GM
@@ -88,7 +91,7 @@ function TabBar({ current }: { current: string | null }) {
             href={t.href}
             data-tab={t.href}
             aria-current={on ? "page" : undefined}
-            className={`shrink-0 px-3 py-2.5 text-sm font-medium transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
+            className={`shrink-0 px-3 py-2.5 text-xs font-bold tracking-[0.14em] uppercase transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
           >
             {t.label}
           </Link>
@@ -97,8 +100,8 @@ function TabBar({ current }: { current: string | null }) {
       <span
         ref={barRef}
         aria-hidden
-        className="invisible absolute bottom-0 left-0 h-[2px] w-px origin-left rounded-full bg-pink"
-        style={{ boxShadow: "0 0 12px rgba(224,37,122,.8)" }}
+        className="invisible absolute bottom-0 left-0 h-[2px] w-px origin-left rounded-full bg-pink-soft"
+        style={{ boxShadow: "0 0 12px rgba(122,52,100,.8)" }}
       />
     </nav>
   );

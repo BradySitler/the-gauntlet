@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Courier_Prime, Special_Elite } from "next/font/google";
 import "./globals.css";
 
-const display = Space_Grotesk({ variable: "--font-display", subsets: ["latin"] });
-const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
+const body = Courier_Prime({ variable: "--font-body", subsets: ["latin"], weight: ["400", "700"] });
+const typewriter = Special_Elite({ variable: "--font-typewriter", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   title: "Finding Glinda",
@@ -11,14 +11,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0710",
+  themeColor: "#0c080b",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable} antialiased`}>
+    <html lang="en" className={`${body.variable} ${typewriter.variable} antialiased`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

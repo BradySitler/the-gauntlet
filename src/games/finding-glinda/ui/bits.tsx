@@ -14,7 +14,7 @@ export function Section({ id, num, kicker, title, blurb, children }: { id: strin
 export function Avatar({ name, size = 40, hot = false }: { name: string; size?: number; hot?: boolean }) {
   return (
     <div
-      className={`grid shrink-0 place-items-center rounded-full font-bold ${hot ? "bg-pink text-[#1a0612]" : "bg-panel-2 text-pink-soft"}`}
+      className={`grid shrink-0 place-items-center rounded-full font-bold ${hot ? "bg-pink text-paper" : "bg-panel-2 text-pink-soft"}`}
       style={{ width: size, height: size, fontSize: size * 0.42, border: "1px solid var(--line)" }}
       aria-hidden
     >
@@ -35,20 +35,20 @@ export function GlindaMark({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 120 120" className={className} aria-hidden>
       <defs>
         <radialGradient id="gb" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor="#f7a8cc" />
-          <stop offset="70%" stopColor="#e0257a" />
-          <stop offset="100%" stopColor="#8f1249" />
+          <stop offset="0%" stopColor="#e7b9d6" />
+          <stop offset="70%" stopColor="#8a3d74" />
+          <stop offset="100%" stopColor="#3d1a33" />
         </radialGradient>
       </defs>
       <path d="M38 34 L46 18 L56 30 L64 14 L72 30 L82 18 L86 34 Z" fill="#f5c66b" />
       <ellipse cx="62" cy="70" rx="38" ry="34" fill="url(#gb)" />
-      <circle cx="49" cy="66" r="4.5" fill="#1a0612" />
-      <circle cx="75" cy="66" r="4.5" fill="#1a0612" />
+      <circle cx="49" cy="66" r="4.5" fill="#1a0f17" />
+      <circle cx="75" cy="66" r="4.5" fill="#1a0f17" />
       <circle cx="50.5" cy="64.5" r="1.4" fill="#fff" />
       <circle cx="76.5" cy="64.5" r="1.4" fill="#fff" />
-      <path d="M56 79 Q62 85 68 79" stroke="#1a0612" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <circle cx="40" cy="78" r="5" fill="#f06aa6" opacity=".7" />
-      <circle cx="84" cy="78" r="5" fill="#f06aa6" opacity=".7" />
+      <path d="M56 79 Q62 85 68 79" stroke="#1a0f17" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <circle cx="40" cy="78" r="5" fill="#c58bb2" opacity=".7" />
+      <circle cx="84" cy="78" r="5" fill="#c58bb2" opacity=".7" />
     </svg>
   );
 }

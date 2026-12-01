@@ -22,7 +22,7 @@ export function Sightings({ events }: { events: GlindaEvent[] }) {
                 <span className="kicker absolute bottom-3">Photo pending</span>
               </div>
             )}
-            {e.type === "tag" && <span className="absolute top-2 left-2 rounded bg-pink px-1.5 py-0.5 text-[10px] font-bold text-[#1a0612]">OVERTIME TAG</span>}
+            {e.type === "tag" && <span className="absolute top-2 left-2 rounded bg-pink px-1.5 py-0.5 text-[10px] font-bold text-paper">OVERTIME TAG</span>}
           </div>
           <figcaption className="p-3">
             <div className="truncate font-semibold">{names(e.holders)}</div>
