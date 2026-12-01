@@ -60,6 +60,8 @@ export interface Store {
 
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string | null): Promise<void>;
+  /** Sets the key if it isn't set yet. True only for the one caller that set it. */
+  claimSetting(key: string): Promise<boolean>;
 
   legacy(): Promise<LegacyData>;
   game(id: string): GameStore;
@@ -223,6 +225,10 @@ class PgStore implements Store {
   async setSetting(key: string, value: string | null) {
     await this.init();
     await this.sql`INSERT INTO glinda_settings (key, value) VALUES (${key}, ${value}) ON CONFLICT (key) DO UPDATE SET value = ${value}`;
+  }
+  async claimSetting(key: string) {
+    await this.init();
+    return (await this.sql`INSERT INTO glinda_settings (key, value) VALUES (${key}, ${new Date().toISOString()}) ON CONFLICT (key) DO NOTHING RETURNING key`).length > 0;
   }
 
   async legacy(): Promise<LegacyData> {
@@ -438,6 +444,13 @@ class FileStore implements Store {
   async setSetting(key: string, value: string | null) {
     await this.edit((d) => {
       d.settings[key] = value;
+    });
+  }
+  async claimSetting(key: string) {
+    return this.edit((d) => {
+      if (d.settings[key] != null) return false;
+      d.settings[key] = new Date().toISOString();
+      return true;
     });
   }
 
