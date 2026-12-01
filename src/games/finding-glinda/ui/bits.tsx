@@ -35,9 +35,9 @@ export function GlindaMark({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 120 120" className={className} aria-hidden>
       <defs>
         <radialGradient id="gb" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor="#ffc2e0" />
-          <stop offset="70%" stopColor="#ff4fa3" />
-          <stop offset="100%" stopColor="#b8236d" />
+          <stop offset="0%" stopColor="#f7a8cc" />
+          <stop offset="70%" stopColor="#e0257a" />
+          <stop offset="100%" stopColor="#8f1249" />
         </radialGradient>
       </defs>
       <path d="M38 34 L46 18 L56 30 L64 14 L72 30 L82 18 L86 34 Z" fill="#f5c66b" />
@@ -47,8 +47,8 @@ export function GlindaMark({ className = "" }: { className?: string }) {
       <circle cx="50.5" cy="64.5" r="1.4" fill="#fff" />
       <circle cx="76.5" cy="64.5" r="1.4" fill="#fff" />
       <path d="M56 79 Q62 85 68 79" stroke="#1a0612" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <circle cx="40" cy="78" r="5" fill="#ff8cc6" opacity=".7" />
-      <circle cx="84" cy="78" r="5" fill="#ff8cc6" opacity=".7" />
+      <circle cx="40" cy="78" r="5" fill="#f06aa6" opacity=".7" />
+      <circle cx="84" cy="78" r="5" fill="#f06aa6" opacity=".7" />
     </svg>
   );
 }

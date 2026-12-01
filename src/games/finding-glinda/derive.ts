@@ -28,6 +28,10 @@ export type GameState = {
   inOvertime: boolean;
   holders: string[];
   holderSince: string | null;
+  /** The entry that gave her to the current holder (who hid her, where). */
+  lastChange: GlindaEvent | null;
+  /** The most recent entry with a photo, from any month. */
+  lastPhoto: GlindaEvent | null;
   photoDue: { hiddenAt: string; dueAt: string; hiddenBy: string | null; holders: string[] } | null;
   current: MonthSummary;
   archive: { key: string; label: string; finalHolders: string[]; sightingCount: number }[];
@@ -154,6 +158,8 @@ export function deriveState(events: GlindaEvent[], players: Player[], now = new 
     inOvertime: now >= overtime && now <= end,
     holders,
     holderSince: since,
+    lastChange: [...events].reverse().find((e) => changesHolder(e) && new Date(e.occurredAt) <= now) ?? null,
+    lastPhoto: [...events].reverse().find((e) => e.photoUrl && new Date(e.occurredAt) <= now) ?? null,
     photoDue,
     current,
     archive,

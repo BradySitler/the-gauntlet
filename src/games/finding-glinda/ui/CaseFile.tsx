@@ -20,12 +20,10 @@ export default function CaseFile({ params }: { params: Promise<{ key: string }> 
 
   return (
     <div>
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <Link href="/#archive" className="text-sm text-muted hover:text-text">← Back to the case board</Link>
-        </div>
-      </header>
-      <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+        <Link href="/cases" className="text-sm text-muted hover:text-text">← All case files</Link>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
         <div className="kicker">Case #{key.replace("-", "")} {"//"} Filed</div>
         <h1 className="mt-2 text-4xl font-black sm:text-5xl">{data?.label ?? key}</h1>
         {data && (

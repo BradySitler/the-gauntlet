@@ -5,9 +5,9 @@
   --panel: #150c1b;
   --panel-2: #1d1124;
   --line: #2e1b36;
-  --pink: #ff4fa3;
-  --pink-soft: #ff8cc6;
-  --pink-deep: #b8236d;
+  --pink: #e0257a;
+  --pink-soft: #f06aa6;
+  --pink-deep: #8f1249;
   --gold: #f5c66b;
   --text: #f6eef8;
   --muted: #a993b1;
@@ -35,8 +35,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 
 body {
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgba(255, 79, 163, 0.16), transparent 60%),
-    radial-gradient(900px 500px at -10% 30%, rgba(184, 35, 109, 0.12), transparent 60%),
+    radial-gradient(1200px 600px at 85% -10%, rgba(224, 37, 122, 0.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(143, 18, 73, 0.14), transparent 60%),
     var(--bg);
   color: var(--text);
   font-family: var(--font-display), system-ui, sans-serif;
@@ -57,7 +57,7 @@ body {
   border-radius: 14px;
 }
 
-.glow { box-shadow: 0 0 0 1px rgba(255, 79, 163, 0.35), 0 10px 40px -10px rgba(255, 79, 163, 0.45); }
+.glow { box-shadow: 0 0 0 1px rgba(224, 37, 122, 0.4), 0 10px 40px -10px rgba(224, 37, 122, 0.5); }
 
 .num { font-family: var(--font-mono-face), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
