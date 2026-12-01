@@ -3,12 +3,13 @@ import type { Membership } from "@/games/finding-glinda/types";
 
 const SITE = "https://the-gauntlet-dun.vercel.app";
 
-/** Emails each GM of a game. No-op until RESEND_API_KEY and MAIL_FROM are set. Never throws. */
+/** Emails each GM of a game. No-op until RESEND_API_KEY is set. Never throws. */
 export async function emailGMs(members: Membership[], subject: string, text: string) {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM;
+  // Stray quotes from pasting into Vercel make Resend reject the sender (422).
+  const from = (process.env.MAIL_FROM ?? "").trim().replace(/^["'`]+|["'`]+$/g, "") || "The Gauntlet <onboarding@resend.dev>";
   const to = members.filter((m) => m.role === "gm" && m.email).map((m) => m.email!);
-  if (!key || !from || to.length === 0) return;
+  if (!key || to.length === 0) return;
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
