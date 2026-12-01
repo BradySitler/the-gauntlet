@@ -1,15 +1,6 @@
 import { gameContext } from "@/lib/session";
 import { savePhoto } from "@/lib/photos";
 
-/** A player's own requests. */
-export async function GET() {
-  const ctx = await gameContext();
-  if (ctx instanceof Response) return ctx;
-  const me = ctx.membership.playerName;
-  if (!me) return Response.json([]);
-  return Response.json((await ctx.store.listRequests()).filter((r) => r.submitter === me).slice(0, 20));
-}
-
 /** File a hide request: photo, when she was hidden, and whose things. */
 export async function POST(req: Request) {
   const ctx = await gameContext();

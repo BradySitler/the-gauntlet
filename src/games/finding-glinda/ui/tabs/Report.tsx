@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { api, useSession } from "../Session";
-import type { HideRequest } from "../../types";
 import { useGame } from "../GameProvider";
 import { gsap, useGSAP, FULL } from "../gsap";
 import { shrinkPhoto } from "../shrink";
-import { fmtDateTime, fromLocalInput, toLocalInput } from "@/lib/time";
+import { fromLocalInput, toLocalInput } from "@/lib/time";
 
 export default function Report() {
   const { session } = useSession();
@@ -43,8 +42,6 @@ export default function Report() {
 
 /* ---------------- the hide request ---------------- */
 
-const STATUS_LABEL: Record<HideRequest["status"], string> = { pending: "With the GM", accepted: "Approved", rejected: "Rejected" };
-
 function ReportForm({ me }: { me: string }) {
   const { state } = useGame();
   const players = useMemo(() => (state?.roster ?? []).filter((p) => p.active && p.name !== me).map((p) => p.name), [state, me]);
@@ -57,11 +54,6 @@ function ReportForm({ me }: { me: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const [mine, setMine] = useState<HideRequest[]>([]);
-  const load = useCallback(() => api<HideRequest[]>("/api/requests").then(setMine).catch(() => {}), []);
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const blocked = state?.phase === "grace" ? "Grace period: no hiding until it ends." : state?.phase === "upcoming" ? "The next game hasn't started yet." : null;
 
@@ -98,7 +90,6 @@ function ReportForm({ me }: { me: string }) {
               setFile(null);
               setWhen(toLocalInput(new Date()));
               setSent(true);
-              load();
             } catch (x) {
               setErr(x instanceof Error ? x.message : "Failed");
             } finally {
@@ -154,25 +145,6 @@ function ReportForm({ me }: { me: string }) {
         </form>
       )}
 
-      {mine.length > 0 && (
-        <section>
-          <div className="kicker mb-2">Your reports</div>
-          <ul className="space-y-2">
-            {mine.map((r) => (
-              <li key={r.id} className="folder flex items-center gap-3 p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={r.photoUrl} alt="" className="h-12 w-12 shrink-0 object-cover" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm">In {r.holders.join(" & ")}&apos;s things</div>
-                  <div className="text-xs text-muted">Hidden {fmtDateTime(r.hiddenAt)}</div>
-                  {r.gmNote && <div className="text-xs text-muted">GM: {r.gmNote}</div>}
-                </div>
-                <span className={`stamp shrink-0 !text-[10px] ${r.status === "rejected" ? "!text-danger" : ""}`}>{STATUS_LABEL[r.status]}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
