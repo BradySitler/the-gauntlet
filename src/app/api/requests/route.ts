@@ -1,27 +1,28 @@
-import { getStore } from "@/lib/store";
-import { currentAccount } from "@/lib/player-auth";
+import { gameContext } from "@/lib/session";
 import { savePhoto } from "@/lib/photos";
 
 /** A player's own requests. */
 export async function GET() {
-  const a = await currentAccount();
-  if (!a?.playerName) return Response.json([]);
-  const all = await getStore().listRequests();
-  return Response.json(all.filter((r) => r.submitter === a.playerName).slice(0, 20));
+  const ctx = await gameContext();
+  if (ctx instanceof Response) return ctx;
+  const me = ctx.membership.playerName;
+  if (!me) return Response.json([]);
+  return Response.json((await ctx.store.listRequests()).filter((r) => r.submitter === me).slice(0, 20));
 }
 
 /** File a hide request: photo, when she was hidden, and whose things. */
 export async function POST(req: Request) {
-  const a = await currentAccount();
-  if (!a) return Response.json({ error: "Sign in first" }, { status: 401 });
-  if (!a.playerName) return Response.json({ error: "Join the game with the game code first" }, { status: 403 });
+  const ctx = await gameContext();
+  if (ctx instanceof Response) return ctx;
+  const me = ctx.membership.playerName;
+  if (!me) return Response.json({ error: "Only players file hide reports. The GM logs hides from the GM page." }, { status: 403 });
   const form = await req.formData();
-  const store = getStore();
+  const store = ctx.store;
   const players = (await store.listPlayers()).filter((p) => p.active).map((p) => p.name);
 
   const holders = form.getAll("holders").map(String).filter((h) => players.includes(h)).slice(0, 2);
   if (holders.length === 0) return Response.json({ error: "Pick whose things she's hidden in" }, { status: 400 });
-  if (holders.includes(a.playerName)) return Response.json({ error: "You can't hide her in your own things" }, { status: 400 });
+  if (holders.includes(me)) return Response.json({ error: "You can't hide her in your own things" }, { status: 400 });
   const hiddenAt = new Date(String(form.get("hiddenAt") ?? ""));
   if (isNaN(hiddenAt.getTime())) return Response.json({ error: "Enter when you hid her" }, { status: 400 });
   if (hiddenAt.getTime() > Date.now() + 5 * 60_000) return Response.json({ error: "That time is in the future" }, { status: 400 });
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
   };
   try {
     const photoUrl = await savePhoto(file);
-    const r = await store.addRequest({ submitter: a.playerName, holders, hiddenAt: hiddenAt.toISOString(), location: txt("location"), note: txt("note"), photoUrl });
+    const r = await store.addRequest({ submitter: me, holders, hiddenAt: hiddenAt.toISOString(), location: txt("location"), note: txt("note"), photoUrl });
     return Response.json(r);
   } catch (e) {
     console.error("Request failed", e);

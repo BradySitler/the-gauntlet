@@ -1,5 +1,4 @@
-import { isGM, unauthorized } from "@/lib/auth";
-import { getStore } from "@/lib/store";
+import { gmContext } from "@/lib/session";
 import type { EventType, NewEvent } from "@/games/finding-glinda/types";
 
 const TYPES: EventType[] = ["hide", "tag", "set", "note"];
@@ -29,16 +28,18 @@ function parse(body: Record<string, unknown>, partial = false): Partial<NewEvent
 }
 
 export async function GET() {
-  if (!(await isGM())) return unauthorized();
-  return Response.json((await getStore().listEvents()).reverse());
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
+  return Response.json((await ctx.store.listEvents()).reverse());
 }
 
 export async function POST(req: Request) {
-  if (!(await isGM())) return unauthorized();
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
   const p = parse(await req.json());
   if (typeof p === "string") return Response.json({ error: p }, { status: 400 });
   try {
-  const e = await getStore().addEvent({
+  const e = await ctx.store.addEvent({
     type: p.type!,
     holders: p.type === "note" ? [] : p.holders ?? [],
     actor: p.actor ?? null,
@@ -55,19 +56,21 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  if (!(await isGM())) return unauthorized();
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
   const body = await req.json();
   if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
   const p = parse(body, true);
   if (typeof p === "string") return Response.json({ error: p }, { status: 400 });
-  await getStore().updateEvent(String(body.id), p);
+  await ctx.store.updateEvent(String(body.id), p);
   return Response.json({ ok: true });
 }
 
 export async function DELETE(req: Request) {
-  if (!(await isGM())) return unauthorized();
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return Response.json({ error: "id required" }, { status: 400 });
-  await getStore().deleteEvent(id);
+  await ctx.store.deleteEvent(id);
   return Response.json({ ok: true });
 }

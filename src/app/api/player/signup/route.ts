@@ -11,5 +11,5 @@ export async function POST(req: Request) {
   if (await store.getAccountByEmail(email)) return Response.json({ error: "That email already has an account. Sign in instead." }, { status: 409 });
   const a = await store.createAccount(email, await hashPassword(password));
   await startSession(a.id);
-  return Response.json({ account: { email: a.email, playerName: a.playerName } });
+  return Response.json({ account: { email: a.email } });
 }

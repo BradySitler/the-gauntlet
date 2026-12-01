@@ -9,5 +9,5 @@ export async function POST(req: Request) {
     return Response.json({ error: "Wrong email or password" }, { status: 401 });
   }
   await startSession(a.id);
-  return Response.json({ account: { email: a.email, playerName: a.playerName } });
+  return Response.json({ account: { email: a.email } });
 }

@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useRef, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
+import { useSession } from "./Session";
+import LeaveGame from "./LeaveGame";
 import { gsap, useGSAP, FULL } from "./gsap";
 import { useGame } from "./GameProvider";
 
@@ -20,6 +22,8 @@ function activeTab(path: string) {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { state } = useGame();
+  const { session } = useSession();
+  const gm = session.game?.role === "gm";
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
@@ -34,12 +38,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {state?.inOvertime && (
             <span className="stamp !px-1.5 !py-0 text-[10px]">OVERTIME</span>
           )}
+          {gm ? (
+            <Link href="/gm" className="ml-auto rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
+              GM page
+            </Link>
+          ) : (
           <Link href="/report" className="ml-auto rounded-sm border border-pink-soft/50 bg-pink/40 px-2 py-1 text-[10px] font-bold tracking-[0.14em] text-paper uppercase hover:bg-pink">
             File a report
           </Link>
-          <Link href="/gm" className="text-xs text-muted hover:text-text">
-            GM
-          </Link>
+          )}
         </div>
         <Suspense fallback={<TabBar current={null} />}>
           <RoutedTabBar />
@@ -104,6 +111,7 @@ function TabBar({ current }: { current: string | null }) {
           </Link>
         );
       })}
+      <LeaveTab />
       <span
         ref={barRef}
         aria-hidden
@@ -132,5 +140,21 @@ function RoutedContent({ children }: { children: ReactNode }) {
     <div ref={mainRef} className="flex flex-1 flex-col">
       {children}
     </div>
+  );
+}
+
+function LeaveTab() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="shrink-0 px-3 py-2.5 text-xs font-bold tracking-[0.14em] text-muted uppercase transition-colors hover:text-danger"
+      >
+        Leave game
+      </button>
+      {open && <LeaveGame onClose={() => setOpen(false)} />}
+    </>
   );
 }

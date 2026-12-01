@@ -66,10 +66,30 @@ export type HideRequest = {
 
 export type NewRequest = Pick<HideRequest, "submitter" | "holders" | "hiddenAt" | "location" | "note" | "photoUrl">;
 
-/** A player's login. Linked to a roster name once they join with the game code. */
+/** A login (email + password). Its game seat lives in Membership. */
 export type Account = {
   id: string;
   email: string;
-  playerName: string | null;
   createdAt: string;
+};
+
+/** One group playing Finding Glinda. Created by its GM; players join with the code. */
+export type Game = {
+  id: string;
+  name: string;
+  /** Join code, up to 10 characters, unique (case-insensitive). */
+  code: string;
+  createdAt: string;
+};
+
+export type Role = "gm" | "player";
+
+/** An account's seat in a game. Each account is in at most one game. */
+export type Membership = {
+  accountId: string;
+  gameId: string;
+  role: Role;
+  /** Roster name for players; null for the GM. */
+  playerName: string | null;
+  email?: string;
 };

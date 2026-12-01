@@ -1,18 +1,19 @@
-import { isGM, unauthorized } from "@/lib/auth";
-import { getStore } from "@/lib/store";
+import { gmContext } from "@/lib/session";
 import { hideAlert, postToGroupMe } from "@/lib/groupme";
 import { after } from "next/server";
 
 export async function GET() {
-  if (!(await isGM())) return unauthorized();
-  return Response.json(await getStore().listRequests());
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
+  return Response.json(await ctx.store.listRequests());
 }
 
 /** Accept (logs the hide) or reject a request. */
 export async function POST(req: Request) {
-  if (!(await isGM())) return unauthorized();
+  const ctx = await gmContext();
+  if (ctx instanceof Response) return ctx;
   const { id, action, gmNote } = await req.json().catch(() => ({}));
-  const store = getStore();
+  const store = ctx.store;
   const r = (await store.listRequests()).find((x) => x.id === id);
   if (!r) return Response.json({ error: "Request not found" }, { status: 404 });
   if (r.status !== "pending") return Response.json({ error: `Already ${r.status}` }, { status: 409 });

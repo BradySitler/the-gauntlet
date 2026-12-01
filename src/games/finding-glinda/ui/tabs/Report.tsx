@@ -1,28 +1,17 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, useSession } from "../Session";
 import type { HideRequest } from "../../types";
 import { useGame } from "../GameProvider";
 import { gsap, useGSAP, FULL } from "../gsap";
 import { shrinkPhoto } from "../shrink";
 import { fmtDateTime, fromLocalInput, toLocalInput } from "@/lib/time";
 
-type Session = { email: string; playerName: string | null } | null;
-
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { ...init, headers: init?.body instanceof FormData ? undefined : { "Content-Type": "application/json" } });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data as T;
-}
-
 export default function Report() {
-  const [session, setSession] = useState<Session | undefined>(undefined);
+  const { session } = useSession();
+  const me = session.game?.playerName ?? null;
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    api<{ account: Session }>("/api/player/session").then((r) => setSession(r.account)).catch(() => setSession(null));
-  }, []);
-
-  const step = session === undefined ? "loading" : !session ? "auth" : !session.playerName ? "join" : "report";
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -31,7 +20,7 @@ export default function Report() {
       });
       return () => mm.revert();
     },
-    { scope: root, dependencies: [step] },
+    { scope: root },
   );
 
   return (
@@ -39,151 +28,16 @@ export default function Report() {
       <div className="kicker">Form G-1 · Field report</div>
       <h1 className="font-type mt-1 text-3xl sm:text-4xl">File a report</h1>
       <p className="mt-1 text-sm text-muted">Hid Glinda? Send the Game Master the evidence. Once it&apos;s approved, she goes on the board as Unknown.</p>
-
-      {session && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-muted">
-          <span className="truncate">
-            Signed in as {session.email}
-            {session.playerName ? ` · playing as ${session.playerName}` : ""}
-          </span>
-          <button
-            className="ml-auto shrink-0 underline hover:text-text"
-            onClick={async () => {
-              await api("/api/player/session", { method: "DELETE" });
-              setSession(null);
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      )}
-
       <div data-sheet className="mt-4">
-        {step === "loading" && <p className="text-muted">Pulling your file…</p>}
-        {step === "auth" && <Auth onDone={setSession} />}
-        {step === "join" && <Join onDone={setSession} />}
-        {step === "report" && session?.playerName && <ReportForm me={session.playerName} />}
-      </div>
-    </main>
-  );
-}
-
-/* ---------------- sign up / sign in ---------------- */
-
-function Auth({ onDone }: { onDone: (s: Session) => void }) {
-  const [mode, setMode] = useState<"signup" | "login">("signup");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      className="folder space-y-4 p-5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setErr(null);
-        try {
-          const r = await api<{ account: Session }>(`/api/player/${mode}`, { method: "POST", body: JSON.stringify({ email, password }) });
-          onDone(r.account);
-        } catch (x) {
-          setErr(x instanceof Error ? x.message : "Failed");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <div className="flex gap-2">
-        <button type="button" className="chip" data-on={mode === "signup"} onClick={() => setMode("signup")}>
-          New player
-        </button>
-        <button type="button" className="chip" data-on={mode === "login"} onClick={() => setMode("login")}>
-          I have an account
-        </button>
-      </div>
-      <div>
-        <label className="kicker" htmlFor="em">Email</label>
-        <input id="em" type="email" className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-      </div>
-      <div>
-        <label className="kicker" htmlFor="pw">Password</label>
-        <input
-          id="pw"
-          type="password"
-          className="field mt-1"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          minLength={mode === "signup" ? 8 : undefined}
-          required
-        />
-        {mode === "signup" && <p className="mt-1 text-xs text-muted">At least 8 characters.</p>}
-      </div>
-      {err && <p className="text-sm text-danger">{err}</p>}
-      <button className="btn w-full" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create my player" : "Sign in"}</button>
-    </form>
-  );
-}
-
-/* ---------------- join with the game code ---------------- */
-
-function Join({ onDone }: { onDone: (s: Session) => void }) {
-  const [code, setCode] = useState("");
-  const [open, setOpen] = useState<string[]>([]);
-  const [name, setName] = useState("");
-  const [custom, setCustom] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api<{ open: string[] }>("/api/player/join").then((r) => setOpen(r.open)).catch(() => {});
-  }, []);
-  return (
-    <form
-      className="folder space-y-4 p-5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setErr(null);
-        try {
-          const r = await api<{ account: Session }>("/api/player/join", { method: "POST", body: JSON.stringify({ code, name }) });
-          onDone(r.account);
-        } catch (x) {
-          setErr(x instanceof Error ? x.message : "Failed");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <div>
-        <label className="kicker" htmlFor="code">Game code</label>
-        <input id="code" className="field font-type mt-1 tracking-[0.3em] uppercase" maxLength={10} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required />
-        <p className="mt-1 text-xs text-muted">Get it from your Game Master.</p>
-      </div>
-      <div>
-        <div className="kicker mb-2">Which player are you?</div>
-        {!custom ? (
-          <div className="flex flex-wrap gap-2">
-            {open.map((n) => (
-              <button type="button" key={n} className="chip" data-on={name === n} onClick={() => setName(n)}>
-                {n}
-              </button>
-            ))}
-            <button type="button" className="chip" onClick={() => (setCustom(true), setName(""))}>
-              I&apos;m not listed
-            </button>
-          </div>
+        {me ? (
+          <ReportForm me={me} />
         ) : (
-          <div>
-            <input className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Your name as friends know it" />
-            <button type="button" className="mt-1 text-xs text-muted underline" onClick={() => (setCustom(false), setName(""))}>
-              Back to the list
-            </button>
-          </div>
+          <p className="folder p-5 text-sm">
+            You&apos;re the Game Master, so you log hides yourself on the <Link href="/gm" className="text-pink-soft underline">GM page</Link>.
+          </p>
         )}
       </div>
-      {err && <p className="text-sm text-danger">{err}</p>}
-      <button className="btn w-full" disabled={busy || !code || !name.trim()}>{busy ? "Checking…" : "Join the game"}</button>
-    </form>
+    </main>
   );
 }
 

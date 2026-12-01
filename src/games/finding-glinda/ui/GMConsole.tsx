@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Account, GlindaEvent, HideRequest, Player, Round } from "../types";
+import type { GlindaEvent, HideRequest, Membership, Player, Round } from "../types";
+import type { Session } from "./Session";
 import { defaultRound } from "../derive";
 import { LOCATION_SUGGESTIONS } from "../rules";
 import { useGameState } from "./hooks";
@@ -26,10 +27,11 @@ async function uploadPhoto(file: File): Promise<string> {
 }
 
 export default function GMConsole() {
-  const [gm, setGm] = useState<boolean | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
-    api<{ gm: boolean }>("/api/gm/login").then((r) => setGm(r.gm)).catch(() => setGm(false));
+    api<Session>("/api/player/session").then(setSession).catch(() => setSession({ account: null, game: null }));
   }, []);
+  const gm = session?.game?.role === "gm";
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
@@ -38,53 +40,20 @@ export default function GMConsole() {
           <span className="grid h-7 w-7 place-items-center rounded-md bg-pink text-sm font-black text-paper">G</span>
           <span className="text-sm font-bold tracking-[0.2em]">GAME MASTER</span>
         </Link>
-        {gm && (
-          <button
-            className="btn btn-ghost ml-auto !px-3 !py-1.5 text-xs"
-            onClick={async () => {
-              await api("/api/gm/login", { method: "DELETE" });
-              setGm(false);
-            }}
-          >
-            Sign out
-          </button>
-        )}
+        <Link href="/" className="btn btn-ghost ml-auto !px-3 !py-1.5 text-xs">
+          Back to the board
+        </Link>
       </header>
-      {gm === null && <p className="mt-10 text-muted">Checking…</p>}
-      {gm === false && <Login onDone={() => setGm(true)} />}
+      {session === null && <p className="mt-10 text-muted">Checking…</p>}
+      {session && !gm && (
+        <div className="panel mx-auto mt-16 max-w-sm p-6 text-center">
+          <div className="kicker">Restricted</div>
+          <p className="mt-2">Only this game&apos;s Game Master can open this page.</p>
+          <Link href="/" className="btn mt-4 inline-block">Go to the board</Link>
+        </div>
+      )}
       {gm && <Console />}
     </div>
-  );
-}
-
-function Login({ onDone }: { onDone: () => void }) {
-  const [pw, setPw] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      className="panel mx-auto mt-16 max-w-sm p-6"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setErr(null);
-        try {
-          await api("/api/gm/login", { method: "POST", body: JSON.stringify({ password: pw }) });
-          onDone();
-        } catch (e) {
-          setErr(e instanceof Error ? e.message : "Failed");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <div className="kicker">Restricted</div>
-      <h1 className="mt-1 text-2xl font-bold">Game Master sign-in</h1>
-      <label className="mt-5 block text-sm text-muted" htmlFor="pw">Password</label>
-      <input id="pw" type="password" className="field mt-1" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete="current-password" />
-      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      <button className="btn mt-4 w-full" disabled={busy || !pw}>{busy ? "Signing in…" : "Sign in"}</button>
-    </form>
   );
 }
 
@@ -125,7 +94,7 @@ function Console() {
     ["set", "Set holder"],
     ["note", "Note"],
     ["entries", "Entries"],
-    ["games", "Games"],
+    ["games", "Rounds"],
     ["players", "Players"],
   ];
 
@@ -721,7 +690,7 @@ function RoundFields({ f, set }: { f: RoundForm; set: (f: RoundForm) => void }) 
       </div>
       {field("startsAt", "Starts")}
       {field("overtimeAt", "Overtime starts", "Tags count from here until the end.")}
-      {field("endsAt", "Game ends", "Whoever has her now is the final holder.")}
+      {field("endsAt", "Round ends", "Whoever has her now is the final holder.")}
       {field("graceEndsAt", "Grace period ends", "The “Grace Period” timer counts down to this. Then it goes back to “Photo due”.")}
     </div>
   );
@@ -747,19 +716,19 @@ function Games({ onDone }: { onDone: (m: string) => void }) {
           e.preventDefault();
           run(async () => {
             await api("/api/gm/rounds", { method: "POST", body: JSON.stringify(fromForm(form)) });
-            return `Game “${form.name}” created.`;
+            return `Round “${form.name}” created.`;
           });
         }}
       >
         <div>
-          <div className="text-lg font-bold">New game</div>
-          <p className="text-sm text-muted">Without a game set, each calendar month runs on its own: Overtime 7 PM on the last day, grace period until the end of the next day.</p>
+          <div className="text-lg font-bold">New round</div>
+          <p className="text-sm text-muted">Without a round set, each calendar month runs on its own: Overtime 7 PM on the last day, grace period until the end of the next day.</p>
         </div>
         <RoundFields f={form} set={setForm} />
         {err && <p className="text-sm text-danger">{err}</p>}
-        <button className="btn w-full" disabled={busy || !form.name.trim()}>{busy ? "Saving…" : "Create game"}</button>
+        <button className="btn w-full" disabled={busy || !form.name.trim()}>{busy ? "Saving…" : "Create round"}</button>
       </form>
-      <div className="kicker">All games</div>
+      <div className="kicker">All rounds</div>
       {rounds === null && <p className="text-sm text-muted">Loading…</p>}
       <ul className="space-y-2">
         {rounds?.map((r) => (
@@ -792,7 +761,7 @@ function RoundRow({ r, onDone }: { r: Round; onDone: (m: string) => void }) {
             onClick={() =>
               run(async () => {
                 await api("/api/gm/rounds", { method: "POST", body: JSON.stringify(fromForm(toForm(r))) });
-                return `Saved “${r.name}” as a game you can edit.`;
+                return `Saved “${r.name}” as a round you can edit.`;
               })
             }
           >
@@ -811,7 +780,7 @@ function RoundRow({ r, onDone }: { r: Round; onDone: (m: string) => void }) {
                 run(async () => {
                   await api("/api/gm/rounds", { method: "PATCH", body: JSON.stringify({ id: r.id, ...fromForm(f) }) });
                   setEditing(false);
-                  return "Game updated.";
+                  return "Round updated.";
                 })
               }
             >
@@ -826,7 +795,7 @@ function RoundRow({ r, onDone }: { r: Round; onDone: (m: string) => void }) {
                 onClick={() =>
                   run(async () => {
                     await api(`/api/gm/rounds?id=${encodeURIComponent(r.id)}`, { method: "DELETE" });
-                    return "Game deleted. Its entries are kept.";
+                    return "Round deleted. Its entries are kept.";
                   })
                 }
               >
@@ -844,66 +813,70 @@ function RoundRow({ r, onDone }: { r: Round; onDone: (m: string) => void }) {
 /* ---------------- game code + accounts ---------------- */
 
 function GameCode() {
+  const [name, setName] = useState("");
   const [code, setCode] = useState("");
-  const [saved, setSaved] = useState<string | null | undefined>(undefined);
+  const [saved, setSaved] = useState<{ name: string; gameCode: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    api<{ gameCode: string | null }>("/api/gm/settings")
+    api<{ name: string; gameCode: string }>("/api/gm/settings")
       .then((r) => {
-        setSaved(r.gameCode);
-        setCode(r.gameCode ?? "");
+        setSaved(r);
+        setName(r.name);
+        setCode(r.gameCode);
       })
-      .catch(() => setSaved(null));
+      .catch(() => {});
   }, []);
+  const changed = saved && (name !== saved.name || code !== saved.gameCode);
   return (
     <form
-      className="panel p-5"
+      className="panel space-y-3 p-5"
       onSubmit={async (e) => {
         e.preventDefault();
         setErr(null);
         try {
-          const r = await api<{ gameCode: string | null }>("/api/gm/settings", { method: "POST", body: JSON.stringify({ gameCode: code }) });
-          setSaved(r.gameCode);
+          setSaved(await api<{ name: string; gameCode: string }>("/api/gm/settings", { method: "POST", body: JSON.stringify({ name, gameCode: code }) }));
         } catch (x) {
           setErr(x instanceof Error ? x.message : "Failed");
         }
       }}
     >
-      <Label hint="Players enter this after signing up to join your game. Up to 10 letters or numbers. Leave it blank to stop new people joining.">Game code</Label>
-      <div className="flex gap-2">
-        <input className="field font-mono" value={code} maxLength={10} onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, ""))} placeholder="GLINDA" />
-        <button className="btn shrink-0" disabled={code === (saved ?? "")}>Save</button>
+      <div>
+        <Label>Game name</Label>
+        <input className="field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
       </div>
-      <p className="mt-2 text-xs text-muted">{saved === undefined ? "Loading…" : saved ? `Current code: ${saved}` : "No code set, so nobody can join yet."}</p>
-      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
+      <div>
+        <Label hint="Players enter this on the Join Game screen. Up to 10 letters or numbers.">Game code</Label>
+        <input className="field font-mono" value={code} maxLength={10} onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, ""))} />
+      </div>
+      {err && <p className="text-sm text-danger">{err}</p>}
+      <button className="btn" disabled={!changed || !code || !name.trim()}>Save</button>
     </form>
   );
 }
 
 function Accounts() {
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [members, setMembers] = useState<Membership[] | null>(null);
   useEffect(() => {
-    api<Account[]>("/api/gm/accounts").then(setAccounts).catch(() => setAccounts([]));
+    api<Membership[]>("/api/gm/members").then(setMembers).catch(() => setMembers([]));
   }, []);
-  if (!accounts?.length) return null;
+  const players = members?.filter((m) => m.role === "player") ?? [];
+  if (!players.length) return <p className="text-xs text-muted">No one has joined with the code yet.</p>;
   return (
     <div className="panel p-5">
-      <Label hint="Everyone who signed up. Unlink someone who picked the wrong name; they can join again with the code.">Accounts</Label>
+      <Label hint="Everyone who joined with the code. Remove someone who picked the wrong name; they can join again.">Accounts</Label>
       <ul className="divide-y divide-line text-sm">
-        {accounts.map((a) => (
-          <li key={a.id} className="flex items-center gap-2 py-2">
+        {players.map((m) => (
+          <li key={m.accountId} className="flex items-center gap-2 py-2">
             <div className="min-w-0 flex-1">
-              <div className="font-semibold">{a.playerName ?? <span className="text-muted">Not joined yet</span>}</div>
-              <div className="truncate text-xs text-muted">{a.email}</div>
+              <div className="font-semibold">{m.playerName}</div>
+              <div className="truncate text-xs text-muted">{m.email}</div>
             </div>
-            {a.playerName && (
-              <button
-                className="btn btn-ghost !px-3 !py-1.5 text-xs"
-                onClick={async () => setAccounts(await api<Account[]>("/api/gm/accounts", { method: "POST", body: JSON.stringify({ id: a.id }) }))}
-              >
-                Unlink
-              </button>
-            )}
+            <button
+              className="btn btn-ghost !px-3 !py-1.5 text-xs"
+              onClick={async () => setMembers(await api<Membership[]>("/api/gm/members", { method: "POST", body: JSON.stringify({ accountId: m.accountId }) }))}
+            >
+              Remove
+            </button>
           </li>
         ))}
       </ul>
