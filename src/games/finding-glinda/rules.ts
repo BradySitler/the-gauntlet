@@ -1,13 +1,6 @@
 export type RuleItem = { text: string; sub?: RuleItem[] };
 export type RuleSection = { id: string; title: string; blurb: string; items: RuleItem[] };
 
-export const QUICK_RULES = [
-  { time: "11:59 PM", text: "Send the photo by midnight on the day you hide her" },
-  { time: "NOW", text: "Tossed into a room? Send the photo immediately" },
-  { time: "1 HR", text: "Last day: send the photo within the hour" },
-  { time: "7:00 PM", text: "Overtime starts on the last day. Tagging is live" },
-];
-
 export const RULES: RuleSection[] = [
   {
     id: "players",
