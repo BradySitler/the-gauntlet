@@ -1,5 +1,7 @@
 import { isGM, unauthorized } from "@/lib/auth";
 import { getStore } from "@/lib/store";
+import { hideAlert, postToGroupMe } from "@/lib/groupme";
+import { after } from "next/server";
 
 export async function GET() {
   if (!(await isGM())) return unauthorized();
@@ -30,5 +32,6 @@ export async function POST(req: Request) {
     occurredAt: r.hiddenAt,
   });
   await store.decideRequest(r.id, "accepted", note, e.id);
+  after(() => postToGroupMe(hideAlert()));
   return Response.json({ ok: true, event: e });
 }
