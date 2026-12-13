@@ -50,16 +50,23 @@ export default function Home() {
   );
 
   return (
-    <main
-      ref={root}
-      style={{ visibility: ready ? undefined : "hidden" }}
-      className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-4 pb-8 sm:gap-4 sm:px-6 sm:py-5 md:h-[calc(100dvh-86px)] md:pb-5 md:min-h-[540px] md:grid-cols-[1fr_1.1fr] md:grid-rows-[auto_1fr] md:gap-6"
-    >
-      <SubjectFile state={state} now={now} offline={!!error} />
-      <Exhibit state={state} />
-      <Timeline state={state} now={now} />
+    <>
+      {/* On bigger screens the files lie on the desk, tipped away from you */}
+      <div className="md:perspective-[1600px]">
+        <div className="md:origin-bottom md:rotate-x-[14deg]">
+          <main
+            ref={root}
+            style={{ visibility: ready ? undefined : "hidden" }}
+            className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-4 pb-8 sm:gap-4 sm:px-6 sm:py-5 md:h-[calc(100dvh-86px)] md:pb-5 md:min-h-[540px] md:grid-cols-[1fr_1.1fr] md:grid-rows-[auto_1fr] md:gap-6"
+          >
+            <SubjectFile state={state} now={now} offline={!!error} />
+            <Exhibit state={state} />
+            <Timeline state={state} now={now} />
+          </main>
+        </div>
+      </div>
       {state?.phase === "grace" && state.current.finalHolders.length > 0 && <FinalReveal round={state.month} holder={names(state.current.finalHolders)} />}
-    </main>
+    </>
   );
 }
 
@@ -128,9 +135,9 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
   const caseNo = state ? (/^\d{4}-\d{2}$/.test(state.month) ? `${state.month.replace("-", "")}-GL` : state.month.slice(0, 6).toUpperCase()) : "------";
 
   return (
-    <section ref={ref} data-file className="pressboard relative mt-4 p-2 sm:p-3" aria-live="polite">
+    <section ref={ref} data-file className="manila relative mt-4 p-2 sm:p-3" aria-live="polite">
       {/* Folder tab with a typed label stuck on it */}
-      <div className="pressboard absolute -top-4 left-0 h-6 w-44 !rounded-b-none !shadow-none px-2 pt-1">
+      <div className="manila absolute -top-4 left-0 h-6 w-44 !rounded-b-none !shadow-none px-2 pt-1">
         <span className="sheet block px-1.5 font-mono text-[10px] font-bold tracking-[0.16em] uppercase !shadow-none">Case No. {caseNo}</span>
       </div>
       <PaperClip className="absolute -top-4 left-[58%] z-10 h-12 rotate-[6deg] sm:h-14" />
