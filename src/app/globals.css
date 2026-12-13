@@ -149,3 +149,57 @@ body {
 @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
 .live-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--pink-soft); animation: pulse-dot 1.6s infinite; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* ---------- The detective's desk (Home) ---------- */
+
+/* The bulb hangs above and beyond the desk, so papers cast toward the viewer. */
+.cast { box-shadow: 0 12px 20px -4px rgba(0, 0, 0, 0.75), 0 3px 3px rgba(0, 0, 0, 0.45); }
+
+/* Manila file folder: kraft card, fibrous, edges a little worn and darker. */
+.manila {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6 .9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(130% 110% at 35% 25%, #e2c48e, #cfa86c 55%, #a9834f);
+  border-radius: 3px 8px 8px 8px;
+  box-shadow: 0 12px 20px -4px rgba(0, 0, 0, 0.75), 0 3px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(90, 60, 20, 0.25), inset 0 0 30px rgba(80, 50, 15, 0.35);
+}
+
+/* Typing paper: off-white, slightly toothy, ink-dark text. */
+.sheet {
+  --text: #1f1813; --muted: #5d4c45; --pink-soft: #6b2a58;
+  color: var(--text);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 30% 20%, #f4eee1, #e6dcc6 80%, #d9cbb0);
+  box-shadow: 0 6px 10px -2px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+.sheet .typed-line { border-bottom-color: rgba(31, 24, 19, 0.28); }
+/* A typewriter ribbon never inks evenly. */
+.ink { text-shadow: 0 0 0.6px currentColor, 0.4px 0.3px 0 rgba(31, 24, 19, 0.35); }
+
+/* Ruled index card. */
+.index-card {
+  --text: #1f1813; --muted: #6a5a52; --pink-soft: #6b2a58;
+  color: var(--text);
+  background:
+    repeating-linear-gradient(transparent 0 19px, rgba(70, 110, 150, 0.22) 19px 20px) 0 8px,
+    linear-gradient(175deg, #f6f1e4, #e9e0cb);
+  border-radius: 2px;
+  box-shadow: 0 8px 12px -3px rgba(0, 0, 0, 0.7), 0 2px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Rubber stamp in plum ink on paper: worn, soaked into the fibres. */
+.ink-stamp {
+  color: #6b2a58;
+  border-color: currentColor;
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Glossy photo print: lamp glare across the emulsion. */
+.glare::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 240, 220, 0.16) 0%, transparent 28%, transparent 70%, rgba(0, 0, 0, 0.2));
+}

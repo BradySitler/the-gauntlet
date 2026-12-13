@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { gsap, useGSAP } from "./gsap";
+import { DeskAir, FRAME, PHOTO, Photo, RoomAir, ambience } from "./Desk";
 
 const KEY = "glinda-intro-seen";
 
@@ -12,16 +13,28 @@ export function introDone() {
     return true;
   }
 }
-const FILES = [
-  { x: -46, y: 14, r: -14, label: "CASE 0419" },
-  { x: 38, y: 22, r: 11, label: "CASE 0377" },
-  { x: -18, y: -18, r: 7, label: "CASE 0502" },
-  { x: 30, y: -10, r: -8, label: "CASE 0288" },
-];
+
+/*
+ * The folder's cover in the "closed" photo and the inside of the cover in the "open" photo, in
+ * photo pixels (1448×1086). The cover is lifted out of the closed photo and swung over on its
+ * spine, landing exactly on the inside page of the open photo.
+ */
+const W = 1448;
+const H = 1086;
+const COVER = { x: 455, y: 297, w: 640, h: 678 };
+const INSIDE = { x: 180, y: 270, w: 555, h: 645 };
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+/** CSS background that shows just one rectangle of a photo, stretched to fill its element. */
+const crop = (src: string, r: { x: number; y: number; w: number; h: number }) => ({
+  backgroundImage: `url(${src})`,
+  backgroundSize: `${(W / r.w) * 100}% ${(H / r.h) * 100}%`,
+  backgroundPosition: `${(r.x / (W - r.w)) * 100}% ${(r.y / (H - r.h)) * 100}%`,
+});
 
 /**
- * Opening scene, once per visit: a dark office under a swinging bulb, someone behind the camera
- * tosses case files onto the desk and opens the top one, which becomes the Home tab.
+ * Opening scene, once per visit: the bulb stutters on over the detective's office, he sits down,
+ * looks down at the desk, and opens the confidential case file. On a big screen the open file
+ * is the Home tab; it carries straight on from here.
  */
 export default function Intro() {
   const [show, setShow] = useState(() => {
@@ -50,32 +63,38 @@ export default function Intro() {
   useGSAP(
     () => {
       if (!show) return;
-      gsap.utils.toArray<HTMLElement>("[data-file]").forEach((el, i) => {
-        const f = FILES[i];
-        gsap.set(el, { xPercent: -50, yPercent: -50, x: f.x, y: f.y, rotation: f.r });
-      });
-      gsap.set("[data-top]", { xPercent: -50, yPercent: -50, rotation: -4 });
-      // The bulb keeps swinging on its cord the whole time.
-      gsap.fromTo("[data-lamp]", { rotation: 7 }, { rotation: -7, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 });
-      gsap.to("[data-glow]", { opacity: 0.82, duration: 0.07, repeat: 5, yoyo: true, delay: 0.3, ease: "none" });
-
-      const t = gsap.timeline({ defaults: { ease: "power2.in" }, onComplete: done });
+      ambience();
+      gsap.set("[data-card]", { transformOrigin: "0% 50%" });
+      const t = gsap.timeline({ onComplete: done });
       tl.current = t;
-      t.from("[data-room]", { opacity: 0, duration: 0.6, ease: "none" })
-        .from("[data-desk]", { yPercent: 25, opacity: 0, duration: 0.6, ease: "power2.out" }, "<0.1")
-        // Thrown from behind the camera: big and blurry, then they slap down on the desk.
-        .from("[data-file]", { y: "90vh", scale: 2.6, rotation: (i: number) => (i % 2 ? 40 : -35), filter: "blur(6px)", duration: 0.55, stagger: 0.09 }, "+=0.15")
-        .from("[data-top]", { y: "90vh", scale: 2.8, rotation: -30, filter: "blur(6px)", duration: 0.6 }, "-=0.25")
-        .to("[data-scene]", { y: 6, duration: 0.05, yoyo: true, repeat: 3, ease: "none" })
-        .to("[data-glow]", { opacity: 0.7, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, "<")
-        // Straighten the top file and open it.
-        .to("[data-top]", { rotation: 0, duration: 0.45, ease: "power2.inOut" }, "+=0.25")
-        .to("[data-cover]", { rotationY: -165, duration: 0.8, ease: "power3.inOut" })
-        .to("[data-file], [data-desk], [data-lamp]", { opacity: 0, duration: 0.5, ease: "none" }, "-=0.2")
-        // Lean in: the open file fills the screen, then gives way to the real Home tab.
-        .to("[data-top]", { y: () => -window.innerHeight * 0.36, scale: () => Math.max(window.innerWidth / 240, window.innerHeight / 170) * 1.15, duration: 0.9, ease: "power2.inOut" }, "<")
-        .call(handOff)
-        .to(ref.current, { opacity: 0, duration: 0.3, ease: "none" });
+      t
+        // Lights up: the bulb stutters on.
+        .fromTo("[data-black]", { autoAlpha: 1 }, { autoAlpha: 0.55, duration: 0.07, ease: "none" }, 0.3)
+        .to("[data-black]", { autoAlpha: 0.95, duration: 0.09, ease: "none" })
+        .to("[data-black]", { autoAlpha: 0, duration: 0.9, ease: "power2.out" }, "+=0.15")
+        // He sits down: the view sinks and settles.
+        .fromTo("[data-room]", { y: "-6%", scale: 1.08 }, { y: 0, scale: 1, duration: 1.6, ease: "power2.inOut" }, "<")
+        // He looks down: the room swings up out of view and the desk top swings up into it.
+        .addLabel("down", "+=0.3")
+        .fromTo("[data-room]", { filter: "blur(0px) brightness(1)" }, { y: "-42%", scale: 1.3, filter: "blur(10px) brightness(0.6)", duration: 1.2, ease: "power2.in", immediateRender: false }, "down")
+        .to("[data-room]", { autoAlpha: 0, duration: 0.5, ease: "none" }, "down+=0.75")
+        .fromTo(
+          "[data-closed]",
+          { autoAlpha: 0, y: "38%", scale: 1.3, filter: "blur(10px) brightness(0.6)" },
+          { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px) brightness(1)", duration: 1.3, ease: "power2.out" },
+          "down+=0.7",
+        )
+        // A beat on the closed file, then he opens it: the cover swings over on its spine while
+        // he slides the file across to the middle of the desk.
+        .set("[data-card]", { autoAlpha: 1 }, "+=0.5")
+        .addLabel("open")
+        .to("[data-card]", { rotationY: -180, xPercent: ((INSIDE.x + INSIDE.w - COVER.x) / COVER.w) * 100, yPercent: ((INSIDE.y + INSIDE.h / 2 - (COVER.y + COVER.h / 2)) / COVER.h) * 100, scaleX: INSIDE.w / COVER.w, scaleY: INSIDE.h / COVER.h, duration: 1.05, ease: "power2.inOut" }, "open")
+        .fromTo("[data-front]", { filter: "brightness(1)" }, { filter: "brightness(1.25)", duration: 0.5, ease: "power1.in", immediateRender: false }, "open")
+        .fromTo("[data-back]", { filter: "brightness(1.25)" }, { filter: "brightness(1)", duration: 0.5, ease: "power1.out" }, "open+=0.55")
+        .to("[data-open]", { autoAlpha: 1, duration: 0.3, ease: "none" }, "open+=0.3")
+        .set("[data-card]", { autoAlpha: 0 })
+        .call(handOff, undefined, "+=0.15")
+        .to(ref.current, { autoAlpha: 0, duration: 0.45, ease: "none" });
     },
     { scope: ref, dependencies: [show] },
   );
@@ -88,79 +107,26 @@ export default function Intro() {
       role="presentation"
       onClick={() => tl.current?.progress(1)}
     >
-      <div data-scene className="absolute inset-0">
-        <div data-room className="absolute inset-0">
-          {/* Pool of light from the bulb */}
-          <div
-            data-glow
-            className="absolute inset-0"
-            style={{ background: "radial-gradient(ellipse 55% 45% at 50% 62%, rgba(255,214,150,.22), rgba(122,52,100,.08) 55%, transparent 75%)" }}
-          />
-          {/* Cord + bulb, swinging from the ceiling */}
-          <div data-lamp className="absolute top-0 left-1/2 h-[34vh] w-0 origin-top">
-            <div className="absolute top-0 left-[-1px] h-full w-[2px] bg-[#2b2226]" />
-            <div className="absolute bottom-[-6px] left-[-12px] h-4 w-6 rounded-t-sm bg-[#3a3032]" />
-            <div
-              className="absolute bottom-[-30px] left-[-11px] h-7 w-[22px] rounded-full"
-              style={{ background: "radial-gradient(circle at 50% 40%, #fff8e0, #ffd27a 45%, #d98a2b 80%)", boxShadow: "0 0 40px 18px rgba(255,200,120,.45), 0 0 140px 60px rgba(255,190,110,.15)" }}
-            />
-          </div>
-        </div>
-
-        {/* The desk */}
+      <div className={`absolute top-1/2 left-1/2 -translate-1/2 ${FRAME}`} style={{ perspective: 2200 }}>
+        <Photo data-closed src={PHOTO.closed} className="invisible">
+          <DeskAir />
+        </Photo>
+        <Photo data-open src={PHOTO.open} className="invisible" />
+        {/* The cover, lifted out of the closed photo; its back is the inside page of the open one */}
         <div
-          data-desk
-          className="absolute right-[-10%] bottom-0 left-[-10%] h-[46vh]"
-          style={{
-            clipPath: "polygon(14% 0, 86% 0, 100% 100%, 0 100%)",
-            background:
-              "radial-gradient(ellipse 50% 70% at 50% 10%, rgba(255,200,130,.25), transparent 70%), repeating-linear-gradient(92deg, #2a1810 0 14px, #32200f 14px 22px, #26160d 22px 40px), #2a1810",
-          }}
-        />
-
-        {/* Case files land in the middle of the desk */}
-        <div className="absolute bottom-[14vh] left-1/2 h-0 w-0">
-          {FILES.map((f, i) => (
-            <div
-              key={i}
-              data-file
-              className="absolute h-[150px] w-[210px] rounded-[2px_6px_6px_6px] border border-[#4a2c43] bg-gradient-to-b from-[#3a2033] to-[#241420] shadow-[0_20px_30px_-10px_rgba(0,0,0,.9)] sm:h-[190px] sm:w-[260px]"
-            >
-              <span className="absolute -top-3 left-3 rounded-t-sm border border-b-0 border-[#4a2c43] bg-[#3a2033] px-2 font-mono text-[9px] tracking-widest text-[#c98fb8]">
-                {f.label}
-              </span>
-            </div>
-          ))}
-          {/* Top file: this one opens into the Home tab */}
-          <div data-top className="absolute">
-            <div className="relative h-[170px] w-[240px] sm:h-[210px] sm:w-[300px]" style={{ perspective: 800 }}>
-              {/* Inside page */}
-              <div className="paper absolute inset-0 p-3 text-[#241820]">
-                <div className="font-type text-[10px] tracking-[0.25em] opacity-70">SUBJECT: GLINDA</div>
-                <div className="font-type mt-2 text-xl">Finding Glinda</div>
-                <div className="mt-2 space-y-1.5">
-                  <div className="h-1.5 w-4/5 bg-[#241820]/20" />
-                  <div className="h-1.5 w-3/5 bg-[#241820]/20" />
-                  <div className="h-1.5 w-2/3 bg-[#241820]/20" />
-                </div>
-                <div className="stamp absolute right-3 bottom-3 rotate-[-10deg] !text-[10px] !text-[#572649]">Classified</div>
-              </div>
-              {/* Cover, hinged on the left */}
-              <div
-                data-cover
-                className="absolute inset-0 origin-left rounded-[2px_6px_6px_6px] border border-[#5a3452] bg-gradient-to-b from-[#5a2c4c] to-[#3a1c31] shadow-[0_24px_40px_-12px_rgba(0,0,0,.95)]"
-                style={{ backfaceVisibility: "hidden" }}
-              >
-                <span className="absolute -top-3 left-3 rounded-t-sm border border-b-0 border-[#5a3452] bg-[#5a2c4c] px-2 font-mono text-[9px] tracking-widest text-paper">
-                  CASE FILE
-                </span>
-                <div className="font-type absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-lg tracking-[0.3em] text-paper/90">FINDING GLINDA</div>
-                <div className="absolute right-3 bottom-2 font-mono text-[9px] tracking-widest text-[#c98fb8]">CONFIDENTIAL</div>
-              </div>
-            </div>
-          </div>
+          data-card
+          className="invisible absolute"
+          style={{ left: pct(COVER.x, W), top: pct(COVER.y, H), width: pct(COVER.w, W), height: pct(COVER.h, H), transformStyle: "preserve-3d" }}
+        >
+          <div data-front className="absolute inset-0" style={{ ...crop(PHOTO.closed, COVER), backfaceVisibility: "hidden" }} />
+          <div data-back className="absolute inset-0" style={{ ...crop(PHOTO.open, INSIDE), backfaceVisibility: "hidden", transform: "rotateY(180deg)" }} />
         </div>
+        <Photo data-room src={PHOTO.room}>
+          <RoomAir />
+        </Photo>
       </div>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_100%_at_50%_40%,transparent_50%,rgba(0,0,0,.55))]" />
+      <div data-black className="absolute inset-0 bg-black" />
 
       <button
         className="absolute right-4 bottom-4 font-mono text-[11px] tracking-widest text-[#8a7480] uppercase hover:text-paper"
