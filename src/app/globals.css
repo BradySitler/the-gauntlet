@@ -216,6 +216,8 @@ body {
 .glare::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(115deg, rgba(255, 240, 220, 0.16) 0%, transparent 28%, transparent 70%, rgba(0, 0, 0, 0.2));
+}
+
 /* Clear plastic evidence bag. */
 .bag {
   position: relative;
