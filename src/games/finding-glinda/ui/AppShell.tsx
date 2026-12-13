@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { signOut, useSession } from "./Session";
 import LeaveGame from "./LeaveGame";
 import Intro from "./Intro";
+import Desk from "./Desk";
 import { gsap, useGSAP, FULL } from "./gsap";
 import { useGame } from "./GameProvider";
 import { holdStage, openStage } from "./stage";
@@ -29,7 +30,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <Intro />
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      <Desk />
+      <header className="sticky top-0 z-30 border-b border-black/60 bg-[#0b0705]/85 shadow-[0_6px_20px_rgba(0,0,0,.6)] backdrop-blur">
         <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
             <span className="font-type grid h-7 w-7 place-items-center rounded-sm border border-pink-soft/50 bg-pink text-base text-paper">G</span>

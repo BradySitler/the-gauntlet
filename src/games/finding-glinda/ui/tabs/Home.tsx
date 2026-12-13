@@ -128,11 +128,14 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
   const caseNo = state ? (/^\d{4}-\d{2}$/.test(state.month) ? `${state.month.replace("-", "")}-GL` : state.month.slice(0, 6).toUpperCase()) : "------";
 
   return (
-    <section ref={ref} data-file className="folder relative mt-3 p-4 pt-5 sm:p-6 sm:pt-7" aria-live="polite">
-      <div className="absolute -top-3 left-0 rounded-t-md border border-b-0 border-[#4a2c43] bg-[#2a1725] px-3 py-0.5">
-        <span className="kicker !text-pink-soft">Case No. {caseNo}</span>
+    <section ref={ref} data-file className="pressboard relative mt-4 p-2 sm:p-3" aria-live="polite">
+      {/* Folder tab with a typed label stuck on it */}
+      <div className="pressboard absolute -top-4 left-0 h-6 w-44 !rounded-b-none !shadow-none px-2 pt-1">
+        <span className="sheet block px-1.5 font-mono text-[10px] font-bold tracking-[0.16em] uppercase !shadow-none">Case No. {caseNo}</span>
       </div>
-      <div data-stamp className="stamp pointer-events-none absolute top-4 right-4 rotate-[-12deg] text-lg sm:text-xl">
+      <PaperClip className="absolute -top-4 left-[58%] z-10 h-12 rotate-[6deg] sm:h-14" />
+      <div className="sheet relative rotate-[-0.5deg] p-4 pt-5 sm:p-6 sm:pt-6">
+      <div data-stamp className="stamp ink-stamp pointer-events-none absolute top-4 right-4 rotate-[-12deg] text-lg sm:text-xl">
         {stamp}
       </div>
 
@@ -161,14 +164,14 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
             />
           ) : (
             <>
-              <span className={`font-type truncate text-[2.1rem] leading-tight sm:text-5xl ${state?.secret ? "text-pink-soft" : "text-text"}`} aria-label={holder || "Unknown"}>
+              <span className={`font-type ink truncate text-[2.1rem] leading-tight sm:text-5xl ${state?.secret ? "text-pink-soft" : "text-text"}`} aria-label={holder || "Unknown"}>
                 {(holder || "Unknown").split("").map((c, i) => (
                   <span key={i} data-char aria-hidden>
                     {c}
                   </span>
                 ))}
               </span>
-              <span data-caret aria-hidden className="mb-1.5 ml-0.5 inline-block h-8 w-[3px] bg-pink-soft sm:h-10" />
+              <span data-caret aria-hidden className="mb-1.5 ml-0.5 inline-block h-8 w-[3px] bg-text sm:h-10" />
             </>
           )}
         </div>
@@ -194,7 +197,24 @@ function SubjectFile({ state, now, offline }: { state: GameState | null; now: nu
           </dd>
         </div>
       </dl>
+      </div>
     </section>
+  );
+}
+
+/** A steel paper clip, seen from above, holding the report to the folder. */
+function PaperClip({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 64" className={className} aria-hidden style={{ filter: "drop-shadow(2px 3px 1.5px rgba(0,0,0,.55))" }}>
+      <defs>
+        <linearGradient id="clip-steel" x1="0" x2="1">
+          <stop offset="0" stopColor="#8d8d92" />
+          <stop offset=".45" stopColor="#f2f2f5" />
+          <stop offset="1" stopColor="#77777d" />
+        </linearGradient>
+      </defs>
+      <path d="M8 50 V12 a5 5 0 0 1 10 0 V54 a8 8 0 0 1 -16 0 V18" fill="none" stroke="url(#clip-steel)" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -231,10 +251,10 @@ function Exhibit({ state }: { state: GameState | null }) {
 
   return (
     <section ref={ref} className="relative flex min-h-[130px] items-stretch justify-center md:col-start-2 md:row-span-2 md:row-start-1 md:min-h-0">
-      <figure data-exhibit className="paper relative flex h-full w-full max-w-[540px] rotate-[-1.5deg] flex-col p-3 pb-2 sm:p-4 sm:pb-3">
+      <figure data-exhibit className="paper cast relative flex h-full w-full max-w-[540px] rotate-[-1.5deg] flex-col p-3 pb-2 sm:p-4 sm:pb-3">
         <span className="tape -top-3 left-6 rotate-[-6deg]" aria-hidden />
         <span className="tape -top-3 right-6 rotate-[5deg]" aria-hidden />
-        <div className="relative min-h-[240px] flex-1 overflow-hidden bg-[#1a1016] md:min-h-0">
+        <div className="glare relative min-h-[240px] flex-1 overflow-hidden bg-[#1a1016] md:min-h-0">
           {photo?.photoUrl ? (
             <a href={photo.photoUrl} target="_blank" rel="noreferrer" aria-label="Open the full photo" className="block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -354,8 +374,8 @@ function Timeline({ state, now }: { state: GameState | null; now: number }) {
   const dl = state?.deadline;
   return (
     <section className="grid grid-cols-1 grid-rows-3 gap-2 sm:gap-3 md:col-start-1 md:row-start-2">
-      <Card {...first} now={now} />
-      <Card label="Case closes" target={over ? undefined : state?.monthEndAt} sub={state ? fmtDateTime(state.monthEndAt) : ""} now={now} done={over} />
+      <Card {...first} now={now} tilt={-0.6} />
+      <Card label="Case closes" target={over ? undefined : state?.monthEndAt} sub={state ? fmtDateTime(state.monthEndAt) : ""} now={now} done={over} tilt={0.5} />
       {dl ? (
         <Card
           label={dl.label}
@@ -363,6 +383,7 @@ function Timeline({ state, now }: { state: GameState | null; now: number }) {
           sub={dl.label === "Grace Period" ? `No hiding until ${fmtDateTime(dl.dueAt)}` : `Hid her today? Send it by ${fmtDateTime(dl.dueAt)}`}
           now={now}
           hot={dl.label === "Grace Period"}
+          tilt={-0.3}
         />
       ) : (
         <Card label="Photo due" sub="No game running" now={now} done />
@@ -372,17 +393,17 @@ function Timeline({ state, now }: { state: GameState | null; now: number }) {
 }
 
 /** One timer: label on the left, days/hours/minutes/seconds on a single line on the right. */
-function Card({ label, target, sub, now, hot, done }: { label: string; target?: string; sub: string; now: number; hot?: boolean; done?: boolean }) {
+function Card({ label, target, sub, now, hot, done, tilt = 0 }: { label: string; target?: string; sub: string; now: number; hot?: boolean; done?: boolean; tilt?: number }) {
   const t = target && now ? split(target, now) : null;
   const pad = (n: number) => String(n).padStart(2, "0");
   const parts: [string, string][] = t ? [...(t.d > 0 ? [[String(t.d), "d"] as [string, string]] : []), [pad(t.h), "h"], [pad(t.m), "m"], [pad(t.s), "s"]] : [];
   return (
-    <div data-card className={`folder flex min-w-0 items-center justify-between gap-3 px-3 py-2 sm:px-5 sm:py-3 ${hot ? "glow" : ""}`}>
+    <div data-card className={`index-card flex min-w-0 items-center justify-between gap-3 px-3 py-2 sm:px-5 sm:py-3 ${hot ? "outline-2 outline-offset-[-5px] outline-[#6b2a58]/60" : ""}`} style={{ rotate: `${tilt}deg` }}>
       <div className="min-w-0">
         <div className="kicker truncate !text-[10px] leading-tight sm:!text-xs">{label}</div>
         <div className="mt-0.5 truncate text-[11px] leading-tight text-muted sm:text-sm">{sub}</div>
       </div>
-      <div className={`font-type shrink-0 text-right leading-none whitespace-nowrap ${hot ? "text-pink-soft" : ""}`} aria-label={label}>
+      <div className={`font-type ink shrink-0 text-right leading-none whitespace-nowrap ${hot ? "text-pink-soft" : ""}`} aria-label={label}>
         {done || t?.done ? (
           <span className="text-lg text-muted sm:text-2xl">{done ? "Closed" : "Now"}</span>
         ) : t ? (

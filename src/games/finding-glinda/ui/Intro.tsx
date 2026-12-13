@@ -114,7 +114,7 @@ export default function Intro() {
           style={{
             clipPath: "polygon(14% 0, 86% 0, 100% 100%, 0 100%)",
             background:
-              "radial-gradient(ellipse 50% 70% at 50% 10%, rgba(255,200,130,.25), transparent 70%), repeating-linear-gradient(92deg, #2a1810 0 14px, #32200f 14px 22px, #26160d 22px 40px), #2a1810",
+              "radial-gradient(ellipse 50% 70% at 50% 10%, rgba(255,200,130,.25), transparent 70%), url(/desk/desk.webp) center / cover, #2a1810",
           }}
         />
 
