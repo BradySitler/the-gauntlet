@@ -1,5 +1,5 @@
-import { CasesTab } from "@/games/finding-glinda/ui/tabs/Interim";
+import Cases from "@/games/finding-glinda/ui/tabs/Cases";
 
 export default function Page() {
-  return <CasesTab />;
+  return <Cases />;
 }

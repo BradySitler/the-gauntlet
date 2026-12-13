@@ -1,5 +1,5 @@
-import { PlayersTab } from "@/games/finding-glinda/ui/tabs/Interim";
+import Players from "@/games/finding-glinda/ui/tabs/Players";
 
 export default function Page() {
-  return <PlayersTab />;
+  return <Players />;
 }

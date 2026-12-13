@@ -10,13 +10,16 @@ import { gsap, useGSAP, FULL } from "./gsap";
 import { useGame } from "./GameProvider";
 import { holdStage, openStage } from "./stage";
 
+type Edge = "left" | "right" | "top" | "bottom";
+
+/** Each tab is an object with its own spot at the edge of the desk: it comes in from there and is pushed back there. */
 export const TABS = [
-  { href: "/", label: "Home" },
-  { href: "/rules", label: "Rules" },
-  { href: "/sightings", label: "Sightings" },
-  { href: "/players", label: "Players" },
-  { href: "/cases", label: "Case Files" },
-] as const;
+  { href: "/", label: "Home", edge: "left" },
+  { href: "/rules", label: "Rules", edge: "bottom" },
+  { href: "/sightings", label: "Sightings", edge: "right" },
+  { href: "/players", label: "Players", edge: "right" },
+  { href: "/cases", label: "Case Files", edge: "top" },
+] as const satisfies readonly { href: string; label: string; edge: Edge }[];
 
 function activeTab(path: string) {
   if (path === "/") return "/";
@@ -28,7 +31,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { session, reload } = useSession();
   const gm = session.game?.role === "gm";
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col pb-[calc(2.75rem+env(safe-area-inset-bottom))]">
       <Intro />
       <Desk />
       <header className="sticky top-0 z-30 border-b border-black/60 bg-[#0b0705]/70 shadow-[0_6px_20px_rgba(0,0,0,.6)] backdrop-blur">
@@ -62,12 +65,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
             Sign out
           </button>
         </div>
-        <Suspense fallback={<TabBar current={null} />}>
-          <RoutedTabBar />
-        </Suspense>
       </header>
       <Suspense fallback={<div className="flex flex-1 flex-col">{children}</div>}>
         <RoutedContent>{children}</RoutedContent>
+      </Suspense>
+      <Suspense fallback={<TabBar current={null} />}>
+        <RoutedTabBar />
       </Suspense>
     </div>
   );
@@ -77,40 +80,19 @@ function RoutedTabBar() {
   return <TabBar current={activeTab(usePathname())} />;
 }
 
+/** Plum folder tabs sticking out from under the desk blotter; the open one sits raised. */
 function TabBar({ current }: { current: string | null }) {
   const navRef = useRef<HTMLElement>(null);
-  const barRef = useRef<HTMLSpanElement>(null);
-  const first = useRef(true);
-
-  // Slide the pink underline to the active tab.
-  useGSAP(
-    () => {
-      const nav = navRef.current;
-      const bar = barRef.current;
-      const link = current ? nav?.querySelector<HTMLElement>(`[data-tab="${current}"]`) : null;
-      if (!nav || !bar) return;
-      if (!link) {
-        gsap.set(bar, { autoAlpha: 0 });
-        return;
-      }
-      const place = (animate: boolean) => {
-        const vars = { x: link.offsetLeft, scaleX: link.offsetWidth, autoAlpha: 1 };
-        if (animate) gsap.to(bar, { ...vars, duration: 0.45, ease: "power3.inOut" });
-        else gsap.set(bar, vars);
-      };
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      place(!first.current && !reduced);
-      link.scrollIntoView({ block: "nearest", inline: "center", behavior: first.current ? "auto" : "smooth" });
-      first.current = false;
-      const onResize = () => place(false);
-      window.addEventListener("resize", onResize);
-      return () => window.removeEventListener("resize", onResize);
-    },
-    { dependencies: [current], scope: navRef },
-  );
+  useEffect(() => {
+    navRef.current?.querySelector(`[data-tab="${current}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [current]);
 
   return (
-    <nav ref={navRef} className="relative mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 sm:px-4 [scrollbar-width:none]" aria-label="Sections">
+    <nav
+      ref={navRef}
+      aria-label="Sections"
+      className="fixed inset-x-0 bottom-0 z-30 flex justify-start gap-1 overflow-x-auto border-t border-[#4a2c43] bg-[#120a0f]/95 px-2 pt-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur [scrollbar-width:none] sm:justify-center sm:gap-2"
+    >
       {TABS.map((t) => {
         const on = t.href === current;
         return (
@@ -124,19 +106,17 @@ function TabBar({ current }: { current: string | null }) {
               files.go(t.href);
             }}
             aria-current={on ? "page" : undefined}
-            className={`shrink-0 px-3 py-2.5 text-xs font-bold tracking-[0.14em] uppercase transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}
+            className={`font-type shrink-0 rounded-t-md border border-b-0 px-3.5 pt-1.5 pb-2 text-xs tracking-[0.14em] uppercase transition-[transform,background-color,color] duration-300 ${
+              on
+                ? "-translate-y-1 border-pink-soft/60 bg-pink text-paper shadow-[0_-6px_16px_-6px_rgba(122,52,100,.9)]"
+                : "border-[#4a2c43] bg-[#2a1725] text-muted hover:-translate-y-0.5 hover:text-text"
+            }`}
           >
             {t.label}
           </Link>
         );
       })}
       <LeaveTab />
-      <span
-        ref={barRef}
-        aria-hidden
-        className="invisible absolute bottom-0 left-0 h-[2px] w-px origin-left rounded-full bg-pink-soft"
-        style={{ boxShadow: "0 0 12px rgba(122,52,100,.8)" }}
-      />
     </nav>
   );
 }
@@ -149,6 +129,18 @@ const tabIndex = (path: string) => {
   return t ? TABS.findIndex((x) => x.href === t) : TABS.length;
 };
 const tabLabel = (path: string) => TABS.find((x) => x.href === activeTab(path))?.label ?? "Case file";
+const tabEdge = (path: string): Edge => TABS.find((x) => x.href === activeTab(path))?.edge ?? "right";
+// Only Home is a case file with a front cover; the other tabs open their own object (drawer, box, Rolodex...).
+const hasCover = (path: string) => path === "/";
+
+/** Where an object sits when it has been pushed off the desk toward its edge. */
+function offDesk(edge: Edge, el: HTMLElement) {
+  const w = window.innerWidth * 1.15;
+  if (edge === "left") return { x: -w, y: 0, rotation: -4 };
+  if (edge === "right") return { x: w, y: 0, rotation: 4 };
+  if (edge === "bottom") return { x: 0, y: window.innerHeight, rotation: 1.5 };
+  return { x: 0, y: -(el.offsetHeight + 120), rotation: -1.5 };
+}
 
 function RoutedContent({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -156,68 +148,65 @@ function RoutedContent({ children }: { children: ReactNode }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState(() => tabLabel(path));
   const busy = useRef(false);
-  const incoming = useRef<number | null>(null); // direction of a file being dragged in
+  const incoming = useRef(false); // a tab swap just pushed the old object away
   const prev = useRef(tabIndex(path));
 
-  // 1. Close the current file (tab name on the front), 2. slide it off, 3. swap the page.
+  // Push the current object off the desk toward its own edge (Home closes its cover first), then swap the page.
   useEffect(() => {
     const wrap = wrapRef.current;
     const cover = wrap?.querySelector("[data-cover]");
     files.go = (href) => {
       if (busy.current || !wrap || !cover) return;
       if (!window.matchMedia(FULL).matches) return router.push(href);
-      const dir = tabIndex(href) > tabIndex(path) ? 1 : -1;
       busy.current = true;
       holdStage();
       setLabel(tabLabel(path));
       window.scrollTo({ top: 0 });
-      gsap
-        .timeline({
-          onComplete: () => {
-            incoming.current = dir;
-            setLabel(tabLabel(href));
-            router.push(href);
-          },
-        })
-        // The current tab fades out first, then the empty file closes and slides away.
-        .to(wrap.querySelector("[data-page]"), { autoAlpha: 0, duration: 0.25, ease: "none" })
-        .set(cover, { autoAlpha: 1, rotationY: -178 })
-        .to(cover, { rotationY: 0, duration: 0.38, ease: "power2.inOut" })
-        .to(wrap, { xPercent: -dir * 115, rotation: -dir * 4, duration: 0.38, ease: "power2.in" }, "+=0.05");
+      const tl = gsap.timeline({
+        onComplete: () => {
+          incoming.current = true;
+          setLabel(tabLabel(href));
+          router.push(href);
+        },
+      });
+      if (hasCover(path))
+        tl.to(wrap.querySelector("[data-page]"), { autoAlpha: 0, duration: 0.25, ease: "none" })
+          .set(cover, { autoAlpha: 1, rotationY: -178 })
+          .to(cover, { rotationY: 0, duration: 0.38, ease: "power2.inOut" });
+      tl.to(wrap, { ...offDesk(tabEdge(path), wrap), duration: 0.38, ease: "power2.in" }, "+=0.05");
     };
     return () => {
       files.go = null;
     };
   }, [path, router]);
 
-  // 3. Drag the next file in from the other side, then open it.
+  // Pull the next object in from its own edge, then open it (Home's cover; other tabs open themselves).
   useGSAP(
     () => {
       const idx = tabIndex(path);
-      const from = prev.current;
+      const moved = incoming.current || idx !== prev.current;
       prev.current = idx;
-      const dir = incoming.current ?? (idx === from ? 0 : idx > from ? 1 : -1);
-      incoming.current = null;
-      if (!dir) return;
+      incoming.current = false;
+      if (!moved) return;
+      const wrap = wrapRef.current!;
       const mm = gsap.matchMedia();
       mm.add(FULL, () => {
         // The page stays hidden until the file is open, then its own animations take over.
-        gsap
-          .timeline({
-            onComplete: () => {
-              busy.current = false;
-              openStage();
-            },
-          })
-          .set("[data-cover]", { autoAlpha: 1, rotationY: 0 })
-          .set("[data-page]", { autoAlpha: 0 })
-          .fromTo(wrapRef.current, { xPercent: dir * 115, rotation: dir * 3 }, { xPercent: 0, rotation: 0, duration: 0.5, ease: "power3.out" })
-          .to("[data-cover]", { rotationY: -178, duration: 0.42, ease: "power2.inOut" }, "+=0.05")
-          // The tab's own animations start as the cover swings clear, with no pause.
-          .to("[data-page]", { autoAlpha: 1, duration: 0.15, ease: "none" }, "-=0.15")
-          .call(openStage, undefined, "<")
-          .set("[data-cover]", { autoAlpha: 0 })
-          .set(wrapRef.current, { clearProps: "transform" });
+        const done = () => {
+          busy.current = false;
+          openStage();
+        };
+        const tl = gsap.timeline({ onComplete: done });
+        if (hasCover(path)) tl.set("[data-cover]", { autoAlpha: 1, rotationY: 0 }).set("[data-page]", { autoAlpha: 0 });
+        else tl.set("[data-cover]", { autoAlpha: 0 }).set("[data-page]", { autoAlpha: 1 });
+        tl.fromTo(wrap, offDesk(tabEdge(path), wrap), { x: 0, y: 0, rotation: 0, duration: 0.5, ease: "power3.out" });
+        if (hasCover(path))
+          tl.to("[data-cover]", { rotationY: -178, duration: 0.42, ease: "power2.inOut" }, "+=0.05")
+            // The tab's own animations start as the cover swings clear, with no pause.
+            .to("[data-page]", { autoAlpha: 1, duration: 0.15, ease: "none" }, "-=0.15")
+            .call(openStage, undefined, "<")
+            .set("[data-cover]", { autoAlpha: 0 });
+        tl.set(wrap, { clearProps: "transform" });
       });
       mm.add("(prefers-reduced-motion: reduce)", () => {
         busy.current = false;
@@ -238,7 +227,7 @@ function RoutedContent({ children }: { children: ReactNode }) {
         <div
           data-cover
           aria-hidden
-          className="pointer-events-none invisible absolute inset-x-0 top-0 z-20 h-[calc(100dvh-5.75rem)] origin-left rounded-[2px_8px_8px_2px] border border-pink-soft/40 bg-gradient-to-br from-[#5a2c4c] via-[#43213a] to-[#2a1525] shadow-[0_30px_60px_-10px_rgba(0,0,0,.9)]"
+          className="pointer-events-none invisible absolute inset-x-0 top-0 z-20 h-[calc(100dvh-6rem)] origin-left rounded-[2px_8px_8px_2px] border border-pink-soft/40 bg-gradient-to-br from-[#5a2c4c] via-[#43213a] to-[#2a1525] shadow-[0_30px_60px_-10px_rgba(0,0,0,.9)]"
           style={{ backfaceVisibility: "hidden" }}
         >
           <span className="absolute top-3 left-4 rounded-sm border border-pink-soft/40 px-2 py-0.5 font-mono text-[10px] tracking-[0.3em] text-pink-soft">CASE FILE</span>
@@ -260,7 +249,7 @@ function LeaveTab() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="shrink-0 px-3 py-2.5 text-xs font-bold tracking-[0.14em] text-muted uppercase transition-colors hover:text-danger"
+        className="font-type shrink-0 px-3 pt-1.5 pb-2 text-xs tracking-[0.14em] text-muted uppercase transition-colors hover:text-danger"
       >
         Leave game
       </button>
