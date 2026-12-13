@@ -1,16 +1,3 @@
-import type { ReactNode } from "react";
-
-export function Section({ id, num, kicker, title, blurb, children }: { id: string; num: string; kicker: string; title: string; blurb?: string; children: ReactNode }) {
-  return (
-    <section id={id} className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="kicker mb-2">§ {num} {"//"} {kicker}</div>
-      <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
-      {blurb && <p className="mt-2 max-w-2xl text-muted">{blurb}</p>}
-      <div className="mt-6">{children}</div>
-    </section>
-  );
-}
-
 export function Avatar({ name, size = 40, hot = false }: { name: string; size?: number; hot?: boolean }) {
   return (
     <div
@@ -22,6 +9,9 @@ export function Avatar({ name, size = 40, hot = false }: { name: string; size?: 
     </div>
   );
 }
+
+/** Short case number: 2026-11 becomes 202611; a game id becomes its first six characters. */
+export const caseNo = (key: string) => (/^\d{4}-\d{2}$/.test(key) ? key.replace("-", "") : key.slice(0, 6).toUpperCase());
 
 export function names(list: string[]) {
   if (list.length === 0) return "Nobody yet";
